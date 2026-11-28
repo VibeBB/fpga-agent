@@ -9,7 +9,6 @@ on:
       - "Container hardening audit"
       - "Publish fpga images"
       - "Locked image check"
-      - "Digest lock PR sweep"
       - "Dependency update check"
       - "Release"
       - "Scorecard"
