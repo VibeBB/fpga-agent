@@ -16,6 +16,7 @@ REPO = "VibeBB/fpga-agent"
 PUBLISHER = ".github/workflows/publish-fpga-images.yml"
 INPUTS = (
     ".dockerignore",
+    ".trivyignore",
     ".python-version",
     "docker",
     "pyproject.toml",

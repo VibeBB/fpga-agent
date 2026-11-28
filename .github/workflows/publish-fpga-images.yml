@@ -6,6 +6,7 @@ on:
     paths:
       - "docker/**"
       - ".dockerignore"
+      - ".trivyignore"
       - ".python-version"
       - "README.md"
       - "LICENSE"
@@ -28,6 +29,7 @@ on:
     paths:
       - "docker/**"
       - ".dockerignore"
+      - ".trivyignore"
       - ".python-version"
       - "README.md"
       - "LICENSE"
