@@ -23,6 +23,29 @@ assets, even before publication. A partial upload, malformed metadata,
 failed signature, or network error stops execution rather than falling
 back. Neither path resolves a mutable `:latest` tag.
 
+If the post-publish check fails, do not rerun the write job: it refuses to
+modify the existing Release. With a recent `gh` and a local checkout of the
+published tag, rerun the same verifier without changing GitHub or GHCR:
+
+```bash
+PYTHONPATH=plugins/fpga/scripts python3 - <<'PY'
+import subprocess
+from pathlib import Path
+
+from fpga_release_image import IMAGE, resolve
+
+metadata = resolve(Path("plugins/fpga/.plugin/plugin.json"))
+assert metadata.commit == subprocess.check_output(
+    ["git", "rev-parse", "HEAD"], text=True
+).strip(), "published metadata does not match the checked-out tag"
+print(f"{IMAGE}@{metadata.digest}")
+PY
+```
+
+Compare the printed digest with the candidate recorded by the release job.
+If verification still fails or the digest differs, leave that Release
+untouched and publish a fix on a new version tag.
+
 ## Launcher-side verification
 
 `FPGA_VERIFY_ATTESTATION` accepts `auto` (the default), `require`, or `off`.
