@@ -35,9 +35,11 @@ from pathlib import Path
 from fpga_release_image import IMAGE, resolve
 
 metadata = resolve(Path("plugins/fpga/.plugin/plugin.json"))
-assert metadata.commit == subprocess.check_output(
+commit = subprocess.check_output(
     ["git", "rev-parse", "HEAD"], text=True
-).strip(), "published metadata does not match the checked-out tag"
+).strip()
+if metadata.commit != commit:
+    raise SystemExit("published metadata does not match the checked-out tag")
 print(f"{IMAGE}@{metadata.digest}")
 PY
 ```
