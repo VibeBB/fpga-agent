@@ -75,7 +75,7 @@ def test_rejects_invalid_release_asset_and_bad_signature(
     def reject(
         args: list[str], *, check: bool, capture_output: bool, encoding: str, timeout: int
     ) -> None:
-        raise subprocess.CalledProcessError(1, args)
+        raise subprocess.CalledProcessError(1, args, "verification detail", "invalid signature")
 
     monkeypatch.setattr(installed, "_download", download)
     monkeypatch.setattr(installed.shutil, "which", _gh_path)
@@ -83,7 +83,7 @@ def test_rejects_invalid_release_asset_and_bad_signature(
     with pytest.raises(ValueError, match="invalid FPGA release image metadata"):
         installed.resolve(plugin)
     entry["tag"] = TAG
-    with pytest.raises(subprocess.CalledProcessError):
+    with pytest.raises(ValueError, match=r"verification detail\ninvalid signature"):
         installed.resolve(plugin)
 
 
@@ -158,26 +158,28 @@ def test_installed_launcher_does_not_fall_back_to_lock(
         launcher.image_pin(tmp_path)
 
 
-@pytest.mark.parametrize("missing", ["docker", "gh"])
-def test_installed_launcher_checks_tools_before_metadata(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, missing: str
+def test_installed_launcher_resolves_default_branch_lock_without_gh(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     metadata = tmp_path / ".plugin"
     metadata.mkdir()
     (metadata / "plugin.json").write_text('{"version":"1.2.3"}', encoding="utf-8")
 
-    def unexpected_lookup(_path: Path) -> None:
-        pytest.fail("resolved release metadata before checking local tools")
+    (tmp_path / "tools-image.json").write_text(
+        json.dumps({"image": installed.IMAGE, "digest": DIGEST}), encoding="utf-8"
+    )
 
     def which(name: str) -> str | None:
-        return None if name == missing else name
+        return "docker" if name == "docker" else None
+
+    def resolve(path: Path) -> None:
+        assert path == metadata / "plugin.json"
 
     monkeypatch.delenv("FPGA_TOOLS_IMAGE", raising=False)
     monkeypatch.setattr(launcher, "running_inside_tools_image", lambda: False)
     monkeypatch.setattr(launcher.shutil, "which", which)
-    monkeypatch.setattr(launcher.fpga_release_image, "resolve_if_released", unexpected_lookup)
-    with pytest.raises(ValueError, match=f"{missing} is not on PATH"):
-        launcher.image_pin(tmp_path)
+    monkeypatch.setattr(launcher.fpga_release_image, "resolve_if_released", resolve)
+    assert launcher.image_ref(tmp_path) == IMAGE
 
 
 def test_candidate_inputs_match_both_publisher_filters() -> None:
@@ -215,6 +217,9 @@ def test_candidate_attestation_is_after_gates_and_release_is_tag_only() -> None:
     assert "gh release create" in publish and "--verify-tag" in publish
     assert publish.index("Attest versioned image") < publish.index("metadata = verify_local(")
     assert publish.index("metadata = verify_local(") < publish.index("--publish-check")
+    post_publish = publish.split("Verify the published image metadata as an installed plugin", 1)[1]
+    assert "unset GH_TOKEN GITHUB_TOKEN" in post_publish
+    assert "github.token" not in post_publish
     assert publish.index("--publish-check") < publish.index("imagetools create")
     assert publish.index("gh release create") < publish.index("metadata = resolve(")
 

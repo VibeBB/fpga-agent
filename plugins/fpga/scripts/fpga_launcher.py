@@ -176,10 +176,6 @@ def image_pin(plugin_root: Path) -> ImagePin | None:
         repo_root / "docker/fpga-tools.Dockerfile"
     ).is_file()
     if plugin_json.is_file() and not development and not running_inside_tools_image():
-        if shutil.which("docker") is None:
-            raise ValueError("docker is not on PATH")
-        if shutil.which("gh") is None:
-            raise ValueError("gh is not on PATH — required to verify FPGA release image metadata")
         image = fpga_release_image.resolve_if_released(plugin_json)
         if image is not None:
             return {
@@ -307,6 +303,20 @@ def _inside_conversation_container() -> bool:
     return False
 
 
+def _docker_missing(ref: str | None = None) -> str:
+    detail = "docker not found on PATH"
+    if ref is not None:
+        detail += f" (tools image {ref} is pinned)"
+    if _inside_conversation_container():
+        detail += (
+            " — this appears to be an OpenHands docker conversation "
+            "container, which cannot launch tool containers; set the "
+            "conversation runtime to local (Agent Canvas -> Settings -> "
+            "Application) and start a new conversation"
+        )
+    return detail
+
+
 def _ensure_image(
     image: ImagePin | str,
     *,
@@ -322,15 +332,7 @@ def _ensure_image(
     ref = pin["ref"]
     docker = shutil.which("docker")
     if docker is None:
-        detail = f"docker not found on PATH (tools image {ref} is pinned)"
-        if _inside_conversation_container():
-            detail += (
-                " — this appears to be an OpenHands docker conversation "
-                "container, which cannot launch tool containers; set the "
-                "conversation runtime to local (Agent Canvas -> Settings -> "
-                "Application) and start a new conversation"
-            )
-        raise RuntimeError(detail)
+        raise RuntimeError(_docker_missing(ref))
     if prewarm:
         _verify_attestation(pin, override=override)
     try:
@@ -496,6 +498,8 @@ def main() -> int:
         command = inner_argv(argv, sys.executable)
         os.execvpe(command[0], command, env)
         return 0
+    if not running_inside_tools_image() and shutil.which("docker") is None:
+        return _warn_or_die(_docker_missing(), argv)
     try:
         pin = image_pin(plugin_root)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

@@ -214,10 +214,10 @@ jobs:
             dist/fpga-tools-image.bundle.jsonl dist/fpga-zips.bundle.jsonl
       - name: Verify the published image metadata as an installed plugin
         env:
-          GH_TOKEN: ${{ github.token }}
           IMAGE: ${{ needs.validate.outputs.image }}
           RELEASE_SHA: ${{ needs.validate.outputs.sha }}
         run: |
+          unset GH_TOKEN GITHUB_TOKEN
           PYTHONPATH=plugins/fpga/scripts python3 - <<'PY'
           import os
           from pathlib import Path
