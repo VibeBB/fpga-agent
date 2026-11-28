@@ -14,8 +14,14 @@
 4. Install as before from the Git tag. Runtime image metadata and the
    signature bundle are assets of that exact Release. Install a recent
    GitHub CLI (`gh`) on the runtime host; no GitHub login is needed for
-   bundle verification. Missing or invalid metadata is not replaced with
-   the development lock or a mutable image tag.
+   bundle verification. See the compatibility boundary below.
+
+Default-branch installs and legacy releases can use the checked-in lock
+only when GitHub returns 404 for both release assets and the verifier does
+not exist at that version tag. A tag containing the verifier requires both
+assets, even before publication. A partial upload, malformed metadata,
+failed signature, or network error stops execution rather than falling
+back. Neither path resolves a mutable `:latest` tag.
 
 ## Launcher-side verification
 

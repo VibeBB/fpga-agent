@@ -176,14 +176,15 @@ def image_pin(plugin_root: Path) -> ImagePin | None:
         repo_root / "docker/fpga-tools.Dockerfile"
     ).is_file()
     if plugin_json.is_file() and not development and not running_inside_tools_image():
-        image = fpga_release_image.resolve(plugin_json)
-        return {
-            "ref": f"{fpga_release_image.IMAGE}@{image.digest}",
-            "image": fpga_release_image.IMAGE,
-            "digest": image.digest,
-            "attestation": None,
-            "release_verified": True,
-        }
+        image = fpga_release_image.resolve_if_released(plugin_json)
+        if image is not None:
+            return {
+                "ref": f"{fpga_release_image.IMAGE}@{image.digest}",
+                "image": fpga_release_image.IMAGE,
+                "digest": image.digest,
+                "attestation": None,
+                "release_verified": True,
+            }
     pin = _lock_entry_ref(plugin_root / "tools-image.json", None)
     if pin:
         return pin
