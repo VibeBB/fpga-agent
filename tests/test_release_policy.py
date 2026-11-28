@@ -45,8 +45,10 @@ def test_metadata_verification_binds_workflow_tag_and_commit(
         assert tag == TAG
         return manifest.read_bytes() if asset == installed.MANIFEST else b"bundle"
 
-    def verify(args: list[str], *, check: bool, capture_output: bool, timeout: int) -> None:
-        assert check and capture_output and timeout > 0
+    def verify(
+        args: list[str], *, check: bool, capture_output: bool, encoding: str, timeout: int
+    ) -> None:
+        assert check and capture_output and encoding == "utf-8" and timeout > 0
         assert Path(args[3]).read_bytes() == manifest.read_bytes()
         assert Path(args[5]).read_bytes() == b"bundle"
         assert args[args.index("--source-ref") + 1] == f"refs/tags/{TAG}"
@@ -57,6 +59,9 @@ def test_metadata_verification_binds_workflow_tag_and_commit(
     monkeypatch.setattr(installed.shutil, "which", _gh_path)
     monkeypatch.setattr(installed.subprocess, "run", verify)
     assert installed.resolve(plugin) == installed.ReleaseImage(DIGEST, SHA)
+    bundle = tmp_path / "bundle.jsonl"
+    bundle.write_bytes(b"bundle")
+    assert installed.verify_local(plugin, manifest, bundle) == installed.ReleaseImage(DIGEST, SHA)
 
 
 def test_rejects_invalid_release_asset_and_bad_signature(
@@ -67,7 +72,9 @@ def test_rejects_invalid_release_asset_and_bad_signature(
     def download(_tag: str, _asset: str) -> bytes:
         return json.dumps(entry).encode()
 
-    def reject(args: list[str], *, check: bool, capture_output: bool, timeout: int) -> None:
+    def reject(
+        args: list[str], *, check: bool, capture_output: bool, encoding: str, timeout: int
+    ) -> None:
         raise subprocess.CalledProcessError(1, args)
 
     monkeypatch.setattr(installed, "_download", download)
@@ -145,8 +152,31 @@ def test_installed_launcher_does_not_fall_back_to_lock(
     monkeypatch.delenv("FPGA_TOOLS_IMAGE", raising=False)
     monkeypatch.setenv("FPGA_VERIFY_ATTESTATION", "off")
     monkeypatch.setattr(launcher, "running_inside_tools_image", lambda: False)
+    monkeypatch.setattr(launcher.shutil, "which", _gh_path)
     monkeypatch.setattr(launcher.fpga_release_image, "resolve", unavailable)
     with pytest.raises(ValueError, match="unverified image"):
+        launcher.image_pin(tmp_path)
+
+
+@pytest.mark.parametrize("missing", ["docker", "gh"])
+def test_installed_launcher_checks_tools_before_metadata(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, missing: str
+) -> None:
+    metadata = tmp_path / ".plugin"
+    metadata.mkdir()
+    (metadata / "plugin.json").write_text('{"version":"1.2.3"}', encoding="utf-8")
+
+    def unexpected_lookup(_path: Path) -> None:
+        pytest.fail("resolved release metadata before checking local tools")
+
+    def which(name: str) -> str | None:
+        return None if name == missing else name
+
+    monkeypatch.delenv("FPGA_TOOLS_IMAGE", raising=False)
+    monkeypatch.setattr(launcher, "running_inside_tools_image", lambda: False)
+    monkeypatch.setattr(launcher.shutil, "which", which)
+    monkeypatch.setattr(launcher.fpga_release_image, "resolve_if_released", unexpected_lookup)
+    with pytest.raises(ValueError, match=f"{missing} is not on PATH"):
         launcher.image_pin(tmp_path)
 
 
@@ -183,7 +213,8 @@ def test_candidate_attestation_is_after_gates_and_release_is_tag_only() -> None:
     publish = release[release.index("\n  publish:") :]
     assert "environment: production" in publish
     assert "gh release create" in publish and "--verify-tag" in publish
-    assert publish.index("Attest versioned image") < publish.index("--publish-check")
+    assert publish.index("Attest versioned image") < publish.index("metadata = verify_local(")
+    assert publish.index("metadata = verify_local(") < publish.index("--publish-check")
     assert publish.index("--publish-check") < publish.index("imagetools create")
     assert publish.index("gh release create") < publish.index("metadata = resolve(")
 

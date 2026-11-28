@@ -176,6 +176,10 @@ def image_pin(plugin_root: Path) -> ImagePin | None:
         repo_root / "docker/fpga-tools.Dockerfile"
     ).is_file()
     if plugin_json.is_file() and not development and not running_inside_tools_image():
+        if shutil.which("docker") is None:
+            raise ValueError("docker is not on PATH")
+        if shutil.which("gh") is None:
+            raise ValueError("gh is not on PATH — required to verify FPGA release image metadata")
         image = fpga_release_image.resolve_if_released(plugin_json)
         if image is not None:
             return {
