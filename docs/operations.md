@@ -1,5 +1,22 @@
 # Operations
 
+## Release process
+
+1. Check `git ls-remote --exit-code --tags origin refs/tags/vX.Y.Z` returns
+   exit status 2 (no matching tag).
+2. Run `uv run python scripts/bump_version.py --set X.Y.Z` and merge the
+   version update through a PR. Verify a successful image publisher run
+   for the tagged commit or an ancestor with unchanged image and gate inputs.
+3. Push the unsigned `vX.Y.Z` tag on the verified `main` commit. After CI
+   and the tag-based install smoke pass, approve the `production` deployment.
+   Publication rechecks the policy and exact digest and refuses any existing
+   Release, including drafts. It never creates or moves the Git tag.
+4. Install as before from the Git tag. Runtime image metadata and the
+   signature bundle are assets of that exact Release. Install a recent
+   GitHub CLI (`gh`) on the runtime host; no GitHub login is needed for
+   bundle verification. Missing or invalid metadata is not replaced with
+   the development lock or a mutable image tag.
+
 ## Launcher-side verification
 
 `FPGA_VERIFY_ATTESTATION` accepts `auto` (the default), `require`, or `off`.
@@ -26,10 +43,10 @@ Three layers were adopted after a comparative evaluation of Lynis,
   CRITICAL/HIGH fixable vulnerabilities, secrets, and misconfiguration —
   a full JSON report first (always produced, even when the gate fails),
   then the gated SARIF scan (`exit-code 1`) uploaded to code scanning
-  (`category: trivy-fpga-tools`). Only after every gate passes does the
-  `Promote :latest` step retag the digest to `:latest` via
-  `docker buildx imagetools create`, so a failing image never serves
-  `:latest`. The action is SHA-pinned and `version:` is explicit — the
+  (`category: trivy-fpga-tools`). The publisher attests the digest only
+  after all gates pass. Only the approved release promotes it to `:latest`
+  and the corresponding version tag. The action is SHA-pinned and `version:`
+  is explicit — the
   March 2026 Trivy supply-chain compromise made both non-negotiable.
 - **Weekly audit** (`container-audit.yml`, Mondays 03:32 UTC): pulls the
   pinned digest from `docker/image-digests.json`, re-scans with a fresh
@@ -143,25 +160,12 @@ family's shared workflows). It observes network egress without blocking
 requests; per-run insights are available in the GitHub Actions job
 summary.
 
-## Digest-lock PR verification
-
-The publisher dispatches `ci.yml` and `workflow-lint.yml` on the lock branch — skipped when a pull_request run already covers the PR head SHA, since the required checks would run twice on identical content — then polls the authoritative required-check set for up to 15 minutes. Non-required failures do not block publishing; a concluded required-check failure or a PR closed without merge fails the job. A PR merged externally triggers the existing post-merge main workflows without waiting for their results. If required checks remain pending at the deadline, the publisher arms squash auto-merge with branch deletion and exits successfully so branch protection can complete the merge. When the merge later lands — either via armed auto-merge or via the `digest-lock-sweep.yml` retry — the sweep's own merge dispatches `ci.yml` and `locked-image-check.yml` on main, closing the post-merge verification gap left by token merges suppressing push triggers.
-
-`release.yml` accepts a `dry_run` input that rehearses a release without
-writing anything: the bump job computes the would-be version with
-`bump_version.py --dry-run`, checks the tag is free, emits HEAD as the
-release SHA, and the downstream verify/install-smoke/build jobs still
-run against it while tag and release creation are skipped. The
-bump-version state machine — version resolution, tag check, direct push,
-and the self-approving + dispatched-checks + auto-merge fallback PR — lives
-in `scripts/release_bump.sh` (the workflow step is a thin wrapper) and is
-covered by `tests/test_release_bump.py` (stubbed `gh`, local git remotes).
+## Image publish rehearsal
 
 `publish-fpga-images.yml` accepts a `dry_run` dispatch input that rehearses
 the publish: the image builds into the local daemon and the Trivy gate,
 SBOM chain, measurement, and smoke checks still run against it, but nothing
-is pushed, promoted (`:latest`), attested, locked, or dispatched, and no
-SARIF reaches code scanning. The run summary lists every skipped step.
+is pushed or attested, and no SARIF reaches code scanning.
 
 The verify job runs pytest through `scripts/structural_coverage.py run`,
 which enforces `[tool.coverage.report] fail_under` (statement+branch) and
@@ -218,17 +222,11 @@ The following live in repository Settings rather than code; they are
 intentional for the solo-maintainer bot-merge workflow and are recorded
 here so audits do not re-flag them:
 
-- Branch protection does not require approving reviews, code owners, or
-  "apply to administrators": every merge is performed by automation
-  (digest-lock, version-bump, and Devin PRs), so required approvers would
-  only add friction to a pipeline that already gates on the required-check
-  set. OpenSSF Scorecard reports this as Branch-Protection 3 and
-  Code-Review 0; that is the recorded trade-off, not an oversight.
+- Require CODEOWNERS review for Actions changes. Configure the `production`
+  Environment with at least one required reviewer, administrator bypass
+  disabled, and only the custom `v*` tag policy.
 - The Dependency graph must stay enabled for `dependency-review.yml` to
   evaluate pull requests.
-- `release.yml` is dispatch-only; run it once with `dry_run=true` before
-  the first real release to rehearse bump, verify, and install-smoke
-  without creating a GitHub release.
 
 ## Dependency update sweep procedure
 

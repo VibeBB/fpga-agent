@@ -61,28 +61,17 @@ Shared workflows are canonical across the family; change all 11 copies together 
 
 ## CI/CD
 
-Digest-lock PRs use `scripts/publish_image_pin_pr.sh`: the publisher
-dispatches `ci.yml` and `workflow-lint.yml` on the lock branch, then polls
-the authoritative required-check set for up to 15 minutes. Non-required
-failures do not block publishing; a concluded required-check failure or a PR
-closed without merge fails the job. A PR merged externally triggers the
-existing post-merge main workflows. If required checks are still pending at
-the deadline, the publisher arms squash auto-merge with branch deletion and
-exits successfully.
-
-The release bump-version state machine lives in `scripts/release_bump.sh`
-(the workflow step is a thin wrapper) and is covered by
-`tests/test_release_bump.py`, which exercises it against a stubbed `gh` and
-local git remotes. `release.yml`'s `dry_run` input rehearses the release:
-version arithmetic and tag checks run and downstream jobs still execute,
-but nothing is committed, pushed, tagged, or released.
+Maintainers bump the version in a PR, then push an unsigned stable tag on
+`main`. The release validates the candidate digest and publishes its
+signed per-version metadata after `production` approval. Installed copies
+verify the metadata on the host; development copies may use the local lock.
 
 `publish-fpga-images.yml` accepts a `dry_run` dispatch input that rehearses
 the publish: the image is built into the local daemon (`push: false`,
 `load: true`) and the Trivy gate, SBOM chain, measurement, and smoke checks
-still run against the local tag, but nothing is pushed, `:latest` is not
-promoted, no attestation is stored, the digest-lock PR is not opened, no
-post-merge workflow is dispatched, and no SARIF reaches code scanning.
+still run against the local tag, but nothing is pushed or attested and no
+SARIF reaches code scanning. The publisher never opens a lock PR or
+promotes stable tags; it attests candidates only after their gates pass.
 
 SPDX SBOM generation prefers registry pulls (the local daemon under
 `dry_run`), uses runner temporary storage, and disables file metadata. The

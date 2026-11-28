@@ -46,7 +46,13 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import fpga_release_image  # noqa: E402
 
 _MODULES = {"mcp_server": "fpga.mcp_server"}
 _CONTAINER_SRC = "/plugin-src"
@@ -77,6 +83,7 @@ def running_inside_tools_image() -> bool:
 
 
 class ImagePin(TypedDict):
+    release_verified: NotRequired[bool]
     ref: str
     image: str | None
     digest: str | None
@@ -163,6 +170,20 @@ def image_pin(plugin_root: Path) -> ImagePin | None:
     explicit = os.environ.get("FPGA_TOOLS_IMAGE")
     if explicit:
         return {"ref": explicit, "image": None, "digest": None, "attestation": None}
+    plugin_json = plugin_root / ".plugin/plugin.json"
+    repo_root = plugin_root.parent.parent
+    development = (repo_root / ".git").exists() and (
+        repo_root / "docker/fpga-tools.Dockerfile"
+    ).is_file()
+    if plugin_json.is_file() and not development and not running_inside_tools_image():
+        image = fpga_release_image.resolve(plugin_json)
+        return {
+            "ref": f"{fpga_release_image.IMAGE}@{image.digest}",
+            "image": fpga_release_image.IMAGE,
+            "digest": image.digest,
+            "attestation": None,
+            "release_verified": True,
+        }
     pin = _lock_entry_ref(plugin_root / "tools-image.json", None)
     if pin:
         return pin
@@ -207,6 +228,8 @@ def _run_timed(
 
 
 def _verify_attestation(pin: ImagePin, *, override: bool) -> None:
+    if pin.get("release_verified", False):
+        return
     mode = _attestation_mode()
     if mode == "off":
         return
@@ -468,7 +491,10 @@ def main() -> int:
         command = inner_argv(argv, sys.executable)
         os.execvpe(command[0], command, env)
         return 0
-    pin = image_pin(plugin_root)
+    try:
+        pin = image_pin(plugin_root)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return _warn_or_die(f"cannot verify FPGA release metadata: {exc}", argv)
     ref = pin["ref"] if pin is not None else None
     if pin is None or ref is None:
         if argv[0] == "prewarm":
