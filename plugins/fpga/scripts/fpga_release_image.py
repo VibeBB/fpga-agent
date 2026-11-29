@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -95,7 +96,10 @@ def resolve(plugin_json: Path, *, cache: Path | None = None) -> ReleaseImage:
         root = Path(tmp) / TRUSTED_ROOT
         root.write_bytes(subprocess.check_output([gh, "attestation", "trusted-root"], timeout=120))
         release = verify_local(plugin_json, manifest, bundle, trusted_root=root)
-        _write_cache(cache, manifest, bundle, root)
+        try:
+            _write_cache(cache, manifest, bundle, root)
+        except OSError as exc:
+            print(f"warning: cannot cache verified release metadata: {exc}", file=sys.stderr)
         return release
 
 
