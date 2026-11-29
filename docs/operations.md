@@ -365,3 +365,9 @@ Verification: `fpga-tools:dev` rebuilt (in-image `fpga doctor` verdict
 pass, ghdl-yosys-plugin ok); all five example contracts pass their full
 gate sets inside the image; `pytest -m tools` in the image passes.
 Deferrals unchanged: Python minor still deferred (3.15 canary only).
+
+- 2026-11-29: Dependency sweep. sdk/tools `==1.63.1` -> `==1.64.1`, uv `==0.13.9`
+  -> `==0.13.10`, zizmor `1.32.0` -> `1.33.1`, codeql-action v4.39.5,
+  anchore/sbom-action v0.24.4 where used. Repo-specific updates: OSS CAD Suite 2026-11-20 -> 2026-11-29.
+  Full changelog review:
+  [SDK v1.64.1 feature evaluation](research/sdk-v1.64.1-feature-evaluation.md).

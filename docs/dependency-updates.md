@@ -42,6 +42,15 @@ Deferrals and review dates are tracked in
 `scripts/dependency_update_deferrals.json`; a deferred candidate still needs
 an owner to revisit it by the listed date.
 
+## 2026-11-29 update (sdk 1.64.1, uv 0.13.10, zizmor 1.33.1, codeql v4.39.5)
+
+sdk/tools `==1.63.1` -> `==1.64.1`, uv `==0.13.9` -> `==0.13.10`,
+zizmor `1.32.0` -> `1.33.1`, codeql-action v4.39.4 -> v4.39.5,
+anchore/sbom-action v0.24.3 -> v0.24.4 where used. Python lockfiles were
+regenerated with current transitive versions. Repo-specific updates: OSS CAD Suite 2026-11-20 -> 2026-11-29.
+Full changelog review:
+[SDK v1.64.1 feature evaluation](research/sdk-v1.64.1-feature-evaluation.md).
+
 ## 2026-11-21 update (sdk 1.63.1, uv 0.13.9, actions v5.0.1/v2.6.0/v4.39.4/v2.23.0/v10.4.0)
 
 | Component | From -> to | Changelog review decision |
