@@ -21,6 +21,7 @@ SKILLS = [
 FILES = [
     "plugins/fpga/.plugin/plugin.json",
     "pyproject.toml",
+    "src/fpga/__init__.py",
     *[f"plugins/fpga/skills/{skill}/SKILL.md" for skill in SKILLS],
     "uv.lock",
 ]
@@ -35,6 +36,11 @@ def _make_repo(tmp_path: Path, version: str = "0.1.0") -> Path:
     (tmp_path / "pyproject.toml").write_text(
         f'[project]\nname = "fpga-agent"\nversion = "{version}"\n\n'
         '[tool.ruff]\ntarget-version = "py312"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "src/fpga").mkdir(parents=True)
+    (tmp_path / "src/fpga/__init__.py").write_text(
+        f'__version__ = "{version}"\n',
         encoding="utf-8",
     )
     for skill in SKILLS:
@@ -72,6 +78,8 @@ def _versions(tmp_path: Path) -> list[str]:
             m = re.search(r'"version": "([^"]+)"', text)
         elif rel == "pyproject.toml":
             m = re.search(r'(?m)^version = "([^"]+)"', text)
+        elif rel == "src/fpga/__init__.py":
+            m = re.search(r'__version__ = "([^"]+)"', text)
         elif rel == "uv.lock":
             m = re.search(r'name = "fpga-agent"\nversion = "([^"]+)"', text)
         else:
@@ -90,7 +98,7 @@ def test_bump(tmp_path: Path, bump: str, expected: str) -> None:
     proc = _run("--bump", bump, "--root", str(root))
     assert proc.returncode == 0
     assert proc.stdout.strip() == expected
-    assert _versions(root) == [expected] * 9
+    assert _versions(root) == [expected] * 10
 
 
 def test_set_version(tmp_path: Path) -> None:
@@ -98,7 +106,7 @@ def test_set_version(tmp_path: Path) -> None:
     proc = _run("--set", "2.5.0", "--root", str(root))
     assert proc.returncode == 0
     assert proc.stdout.strip() == "2.5.0"
-    assert _versions(root) == ["2.5.0"] * 9
+    assert _versions(root) == ["2.5.0"] * 10
 
 
 def test_set_rejects_leading_zero(tmp_path: Path) -> None:
@@ -113,7 +121,7 @@ def test_set_rejects_lower(tmp_path: Path) -> None:
     proc = _run("--set", "0.1.0", "--root", str(root))
     assert proc.returncode == 1
     assert "must be greater than" in proc.stderr
-    assert _versions(root) == ["0.1.0"] * 9
+    assert _versions(root) == ["0.1.0"] * 10
 
 
 def test_inconsistent_rejected(tmp_path: Path) -> None:
@@ -130,7 +138,7 @@ def test_dry_run_leaves_files(tmp_path: Path) -> None:
     proc = _run("--bump", "minor", "--dry-run", "--root", str(root))
     assert proc.returncode == 0
     assert proc.stdout.strip() == "0.2.0"
-    assert _versions(root) == ["0.1.0"] * 9
+    assert _versions(root) == ["0.1.0"] * 10
 
 
 def test_uv_lock_other_versions_untouched(tmp_path: Path) -> None:
