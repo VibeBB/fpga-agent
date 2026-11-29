@@ -65,6 +65,7 @@ Maintainers bump the version in a PR, then push an unsigned stable tag on
 `main`. The release validates the candidate digest and publishes its
 signed per-version metadata after `production` approval. Installed copies
 verify the metadata on the host; development copies may use the local lock.
+A separate protected job re-verifies publication before promoting `:latest`.
 
 `publish-fpga-images.yml` accepts a `dry_run` dispatch input that rehearses
 the publish: the image is built into the local daemon (`push: false`,
