@@ -285,6 +285,9 @@ def _launch(
 def test_launcher_fails_closed_without_image(ulx3s: Path, tmp_path: Path) -> None:
     plugin_root = tmp_path / "plugins" / "fpga"
     shutil.copytree(PLUGIN, plugin_root)
+    plugin_json = json.loads((plugin_root / ".plugin/plugin.json").read_text(encoding="utf-8"))
+    plugin_json["version"] = "0.0.0"
+    (plugin_root / ".plugin/plugin.json").write_text(json.dumps(plugin_json), encoding="utf-8")
     (plugin_root / "tools-image.json").write_text(
         json.dumps(
             {
