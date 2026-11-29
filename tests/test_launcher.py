@@ -67,7 +67,7 @@ def _main_module(
     launcher = _launcher_module()
     monkeypatch.setattr(launcher.sys, "argv", ["fpga_launcher.py", *argv])
 
-    def fake_pin(_root: Path) -> object:
+    def fake_pin(_root: Path, *, require_cache: bool = False) -> object:
         if pin is None:
             return None
         return {"ref": pin, "image": None, "digest": None, "attestation": None}

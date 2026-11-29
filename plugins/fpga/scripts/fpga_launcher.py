@@ -166,7 +166,7 @@ def _lock_entry_ref(lock_path: Path, key: str | None) -> ImagePin | None:
     }
 
 
-def image_pin(plugin_root: Path) -> ImagePin | None:
+def image_pin(plugin_root: Path, *, require_cache: bool = False) -> ImagePin | None:
     explicit = os.environ.get("FPGA_TOOLS_IMAGE")
     if explicit:
         return {"ref": explicit, "image": None, "digest": None, "attestation": None}
@@ -175,8 +175,12 @@ def image_pin(plugin_root: Path) -> ImagePin | None:
     development = (repo_root / ".git").exists() and (
         repo_root / "docker/fpga-tools.Dockerfile"
     ).is_file()
-    if plugin_json.is_file() and not development and not running_inside_tools_image():
-        image = fpga_release_image.resolve_if_released(plugin_json)
+    if plugin_json.is_file() and not running_inside_tools_image():
+        image = (
+            fpga_release_image.resolve_checkout(plugin_json, repo_root, require_cache=require_cache)
+            if development
+            else fpga_release_image.resolve_if_released(plugin_json, require_cache=require_cache)
+        )
         if image is not None:
             return {
                 "ref": f"{fpga_release_image.IMAGE}@{image.digest}",
@@ -500,13 +504,16 @@ def main() -> int:
         return 0
     if not running_inside_tools_image() and shutil.which("docker") is None:
         return _warn_or_die(_docker_missing(), argv)
+    prewarm = argv[0] == "prewarm"
     try:
-        pin = image_pin(plugin_root)
+        pin = image_pin(plugin_root, require_cache=prewarm)
+    except fpga_release_image.CacheWriteError as exc:
+        return _warn_or_die(str(exc), [])
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         return _warn_or_die(f"cannot verify FPGA release metadata: {exc}", argv)
     ref = pin["ref"] if pin is not None else None
     if pin is None or ref is None:
-        if argv[0] == "prewarm":
+        if prewarm:
             return _warn_or_die("no fpga tools image pinned; cannot prewarm", argv)
         if running_inside_tools_image():
             if source is None:
@@ -528,12 +535,12 @@ def main() -> int:
         _ensure_image(
             pin,
             pull="--warn" not in argv,
-            prewarm=argv[0] == "prewarm",
+            prewarm=prewarm,
             override=bool(os.environ.get("FPGA_TOOLS_IMAGE")),
         )
     except RuntimeError as exc:
         return _warn_or_die(str(exc), argv)
-    if argv[0] == "prewarm":
+    if prewarm:
         print(f"fpga_launcher: tools image ready: {ref}")
         return 0
     os.execvp("docker", docker_argv(ref, source, inner_argv(argv)))

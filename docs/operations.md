@@ -2,6 +2,9 @@
 
 ## Release process
 
+Configure `production` with required reviewers, administrator bypass disabled,
+and exactly one deployment policy: the `v*` tag pattern.
+
 1. Check `git ls-remote --exit-code --tags origin refs/tags/vX.Y.Z` returns
    exit status 2 (no matching tag).
 2. Run `uv run python scripts/bump_version.py --set X.Y.Z` and merge the
@@ -14,18 +17,26 @@
 4. Install as before from the Git tag. Runtime image metadata and the
    signature bundle are assets of that exact Release. Install a recent
    GitHub CLI (`gh`) on the runtime host; no GitHub login is needed for
-   bundle verification. See the compatibility boundary below.
+   bundle verification. Run `fpga_launcher.py prewarm` online with a CLI that
+   supports `gh attestation trusted-root` and
+   `gh attestation verify --custom-trusted-root`. Once the pinned image and
+   verified metadata are cached locally, the launcher can reverify and run
+   offline. See the compatibility boundary below.
 
-Default-branch installs and legacy releases can use the checked-in lock
-only when GitHub returns 404 for both release assets and the verifier does
-not exist at that version tag. A tag containing the verifier requires both
-assets, even before publication. A partial upload, malformed metadata,
-failed signature, or network error stops execution rather than falling
-back. Neither path resolves a mutable `:latest` tag.
+Default-branch installs and exact detached version checkouts can use the
+checked-in lock while no public Release exists. Installed copies also retain
+lock fallback for legacy versions that predate the verifier. Published versions
+with a verifier require both assets; partial or invalid metadata fails closed.
+In an exact detached version checkout, the signed commit must also match HEAD.
+Neither path resolves a mutable `:latest` tag.
 
-If the post-publish check fails, do not rerun the write job: it refuses to
-modify the existing Release. With a recent `gh` and a local checkout of the
-published tag, rerun the same verifier without changing GitHub or GHCR:
+After publication, the separate protected promotion job verifies the published
+metadata and moves `:latest` only if this tag is still GitHub's latest Release.
+If verification or promotion fails, rerun the failed job and approve its
+`production` deployment if prompted. Do not rerun successful publication:
+it refuses to modify the existing Release. With a recent `gh` and a local
+checkout of the published tag, you can also run the same verifier without
+changing GitHub or GHCR:
 
 ```bash
 PYTHONPATH=plugins/fpga/scripts python3 - <<'PY'
@@ -56,8 +67,9 @@ uses `gh attestation verify` with the lock entry and publisher workflow.
 `auto` prints one note and skips for an image override, missing attestation,
 missing `gh`, or failed `gh auth status`; once verification starts, failure
 or timeout prevents the pull. `require` makes skip conditions errors, while
-`off` never verifies. Ordinary invocations do not re-verify a locally
-present image, and `--warn` doctor paths never verify.
+`off` never verifies an image lock. Ordinary invocations do not re-verify a
+locally present lock-provided image. Signed Release metadata is verified
+independently of this setting, including when it is read from the offline cache.
 
 ## Container hardening
 
@@ -75,8 +87,9 @@ Three layers were adopted after a comparative evaluation of Lynis,
   a full JSON report first (always produced, even when the gate fails),
   then the gated SARIF scan (`exit-code 1`) uploaded to code scanning
   (`category: trivy-fpga-tools`). The publisher attests the digest only
-  after all gates pass. Only the approved release promotes it to `:latest`
-  and the corresponding version tag. The action is SHA-pinned and `version:`
+  after all gates pass. The Release job publishes the version tag on the image;
+  a separate protected job promotes `:latest` after verification. The action is
+  SHA-pinned and `version:`
   is explicit — the
   March 2026 Trivy supply-chain compromise made both non-negotiable.
 - **Weekly audit** (`container-audit.yml`, Mondays 03:32 UTC): pulls the
