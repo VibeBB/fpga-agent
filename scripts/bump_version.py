@@ -1,7 +1,7 @@
 """Bump the FPGA plugin version across every version-bearing file.
 
-Updates the plugin manifest, pyproject.toml, SKILL.md frontmatter and
-fpga-agent entry in uv.lock.
+Updates the plugin manifest, pyproject.toml, package version, SKILL.md
+frontmatter and fpga-agent entry in uv.lock.
 Fails closed if the source files disagree on the current version.
 """
 
@@ -16,8 +16,10 @@ SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 _SKILL_FILES = [
     "plugins/fpga/skills/fpga-contract/SKILL.md",
+    "plugins/fpga/skills/fpga-contract-rules/SKILL.md",
     "plugins/fpga/skills/fpga-device-pins/SKILL.md",
     "plugins/fpga/skills/fpga-external-libraries/SKILL.md",
+    "plugins/fpga/skills/fpga-out-rules/SKILL.md",
     "plugins/fpga/skills/fpga-sibling-cooperation/SKILL.md",
     "plugins/fpga/skills/fpga-verification/SKILL.md",
     "plugins/fpga/skills/fpga-workflow/SKILL.md",
@@ -26,12 +28,14 @@ _SKILL_FILES = [
 VERSION_FILES = [
     "plugins/fpga/.plugin/plugin.json",
     "pyproject.toml",
+    "src/fpga/__init__.py",
     *_SKILL_FILES,
 ]
 
 _PATTERNS = {
     "plugins/fpga/.plugin/plugin.json": re.compile(r'"version":\s*"([^"]+)"'),
     "pyproject.toml": re.compile(r'(?m)^version = "([^"]+)"'),
+    "src/fpga/__init__.py": re.compile(r'(?m)^__version__ = "([^"]+)"'),
     **{path: re.compile(r"(?m)^version: (.+)$") for path in _SKILL_FILES},
 }
 
