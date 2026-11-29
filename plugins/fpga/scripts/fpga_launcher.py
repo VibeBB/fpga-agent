@@ -46,7 +46,13 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+import fpga_release_image  # noqa: E402
 
 _MODULES = {"mcp_server": "fpga.mcp_server"}
 _CONTAINER_SRC = "/plugin-src"
@@ -77,6 +83,7 @@ def running_inside_tools_image() -> bool:
 
 
 class ImagePin(TypedDict):
+    release_verified: NotRequired[bool]
     ref: str
     image: str | None
     digest: str | None
@@ -163,6 +170,21 @@ def image_pin(plugin_root: Path) -> ImagePin | None:
     explicit = os.environ.get("FPGA_TOOLS_IMAGE")
     if explicit:
         return {"ref": explicit, "image": None, "digest": None, "attestation": None}
+    plugin_json = plugin_root / ".plugin/plugin.json"
+    repo_root = plugin_root.parent.parent
+    development = (repo_root / ".git").exists() and (
+        repo_root / "docker/fpga-tools.Dockerfile"
+    ).is_file()
+    if plugin_json.is_file() and not development and not running_inside_tools_image():
+        image = fpga_release_image.resolve_if_released(plugin_json)
+        if image is not None:
+            return {
+                "ref": f"{fpga_release_image.IMAGE}@{image.digest}",
+                "image": fpga_release_image.IMAGE,
+                "digest": image.digest,
+                "attestation": None,
+                "release_verified": True,
+            }
     pin = _lock_entry_ref(plugin_root / "tools-image.json", None)
     if pin:
         return pin
@@ -207,6 +229,8 @@ def _run_timed(
 
 
 def _verify_attestation(pin: ImagePin, *, override: bool) -> None:
+    if pin.get("release_verified", False):
+        return
     mode = _attestation_mode()
     if mode == "off":
         return
@@ -279,6 +303,20 @@ def _inside_conversation_container() -> bool:
     return False
 
 
+def _docker_missing(ref: str | None = None) -> str:
+    detail = "docker not found on PATH"
+    if ref is not None:
+        detail += f" (tools image {ref} is pinned)"
+    if _inside_conversation_container():
+        detail += (
+            " — this appears to be an OpenHands docker conversation "
+            "container, which cannot launch tool containers; set the "
+            "conversation runtime to local (Agent Canvas -> Settings -> "
+            "Application) and start a new conversation"
+        )
+    return detail
+
+
 def _ensure_image(
     image: ImagePin | str,
     *,
@@ -294,15 +332,7 @@ def _ensure_image(
     ref = pin["ref"]
     docker = shutil.which("docker")
     if docker is None:
-        detail = f"docker not found on PATH (tools image {ref} is pinned)"
-        if _inside_conversation_container():
-            detail += (
-                " — this appears to be an OpenHands docker conversation "
-                "container, which cannot launch tool containers; set the "
-                "conversation runtime to local (Agent Canvas -> Settings -> "
-                "Application) and start a new conversation"
-            )
-        raise RuntimeError(detail)
+        raise RuntimeError(_docker_missing(ref))
     if prewarm:
         _verify_attestation(pin, override=override)
     try:
@@ -468,7 +498,12 @@ def main() -> int:
         command = inner_argv(argv, sys.executable)
         os.execvpe(command[0], command, env)
         return 0
-    pin = image_pin(plugin_root)
+    if not running_inside_tools_image() and shutil.which("docker") is None:
+        return _warn_or_die(_docker_missing(), argv)
+    try:
+        pin = image_pin(plugin_root)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return _warn_or_die(f"cannot verify FPGA release metadata: {exc}", argv)
     ref = pin["ref"] if pin is not None else None
     if pin is None or ref is None:
         if argv[0] == "prewarm":

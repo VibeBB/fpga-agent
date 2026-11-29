@@ -94,18 +94,40 @@ def _main_module(
 def test_launcher_fails_closed_without_image(monkeypatch: pytest.MonkeyPatch) -> None:
     for argv in (["gates", "x.fpga.json"], ["doctor"], ["mcp_server"]):
         launcher, exec_calls = _main_module(monkeypatch, argv)
+        monkeypatch.setattr(launcher.shutil, "which", _docker_which)
         assert launcher.main() == 1
         assert exec_calls == []
 
 
 def test_launcher_fail_closed_warn_exits_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     launcher, exec_calls = _main_module(monkeypatch, ["doctor", "--warn"])
+    monkeypatch.setattr(launcher.shutil, "which", _docker_which)
     assert launcher.main() == 0
+    assert exec_calls == []
+
+
+def test_launcher_reports_local_runtime_before_resolving_pin(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    launcher, exec_calls = _main_module(monkeypatch, ["prewarm", "--warn"])
+
+    def no_docker(_command: str) -> None:
+        return None
+
+    def no_pin_lookup(_root: Path) -> None:
+        pytest.fail("resolved pin before checking for Docker")
+
+    monkeypatch.setattr(launcher.shutil, "which", no_docker)
+    monkeypatch.setattr(launcher, "_inside_conversation_container", lambda: True)
+    monkeypatch.setattr(launcher, "image_pin", no_pin_lookup)
+    assert launcher.main() == 0
+    assert "set the conversation runtime to local" in capsys.readouterr().err
     assert exec_calls == []
 
 
 def test_launcher_prewarm_without_pin_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     launcher, _ = _main_module(monkeypatch, ["prewarm"])
+    monkeypatch.setattr(launcher.shutil, "which", _docker_which)
     assert launcher.main() == 1
 
 

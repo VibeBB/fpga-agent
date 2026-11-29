@@ -46,15 +46,15 @@ def test_locked_image_workflows_run_fpga_launcher() -> None:
         assert '"none"' in launcher
 
 
-def test_publish_workflow_uses_source_revision_tags_and_digest_lock() -> None:
+def test_publish_workflow_uses_source_revision_tags_without_promotion() -> None:
     text = (REPO_ROOT / ".github" / "workflows" / "publish-fpga-images.yml").read_text(
         encoding="utf-8"
     )
     assert "file: docker/fpga-tools.Dockerfile" in text
     assert "IMAGE_REVISION=${{ github.sha }}" in text
     assert "fpga-tools:${{ github.sha }}-tools" in text
-    assert "fpga-tools:latest" in text
-    assert "--entry fpga_tools" in text
+    assert "fpga-tools:latest" not in text
+    assert "Attest gated tools image provenance" in text
 
 
 def test_ci_keeps_existing_triggers_and_supports_release_reuse() -> None:
@@ -74,7 +74,6 @@ def test_main_failure_workflow_names_existing_workflows() -> None:
         "Container hardening audit",
         "Publish fpga images",
         "Locked image check",
-        "Digest lock PR sweep",
         "Dependency update check",
         "Release",
         "PR branch cleanup",
