@@ -208,7 +208,7 @@ def test_manifest_rejects_extra_keys(monkeypatch: pytest.MonkeyPatch, plugin: Pa
         ).encode()
 
     monkeypatch.setattr(installed, "_download", download)
-    with pytest.raises(ValueError, match="invalid .* release image metadata"):
+    with pytest.raises(ValueError, match=r"invalid .* release image metadata"):
         installed.resolve(plugin)
 
 
