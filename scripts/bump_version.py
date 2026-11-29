@@ -16,8 +16,10 @@ SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 _SKILL_FILES = [
     "plugins/fpga/skills/fpga-contract/SKILL.md",
+    "plugins/fpga/skills/fpga-contract-rules/SKILL.md",
     "plugins/fpga/skills/fpga-device-pins/SKILL.md",
     "plugins/fpga/skills/fpga-external-libraries/SKILL.md",
+    "plugins/fpga/skills/fpga-out-rules/SKILL.md",
     "plugins/fpga/skills/fpga-sibling-cooperation/SKILL.md",
     "plugins/fpga/skills/fpga-verification/SKILL.md",
     "plugins/fpga/skills/fpga-workflow/SKILL.md",
