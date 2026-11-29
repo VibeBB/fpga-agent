@@ -12,7 +12,7 @@ Lattice, Gowin) tool or binary.
 | Ubuntu 26.04 | `ubuntu:26.04@sha256:da6fc2be…` | various | Base image |
 | uv | `ghcr.io/astral-sh/uv:0.13.10` | Apache-2.0 / MIT | Python and package manager |
 | CPython | 3.14.x via uv | PSF-2.0 | Runtime |
-| OSS CAD Suite | release `2026-11-20`, asset `oss-cad-suite-linux-x64-20261120.tgz`, sha256 `6e200a57cb7cc47a8a1a4772e3feda3777917edcb3fa5e8ee5743d962d265a7e` | bundle of the tools below; each keeps its license in `/opt/oss-cad-suite/license` | Toolchain bundle |
+| OSS CAD Suite | release `2026-11-29`, asset `oss-cad-suite-linux-x64-20261129.tgz`, sha256 `249d7688989f86a7bf19d16da637318c1014ff085381fd32720e7e278550b999` | bundle of the tools below; each keeps its license in `/opt/oss-cad-suite/license` | Toolchain bundle |
 | Yosys (+ ABC) | 0.71+34 (suite) | ISC (ABC: BSD-style) | Synthesis |
 | GHDL Yosys plugin | suite | GPL-3.0 | VHDL front end for synthesis and formal |
 | GHDL | 7.0.0-dev (suite) | GPL-2.0 | Optional VHDL tool |
@@ -34,7 +34,7 @@ Lattice, Gowin) tool or binary.
 | pydantic | `>=2` via `uv.lock` | MIT | Contract models |
 | mcp | `>=2` via `uv.lock` | MIT | MCP server |
 | jsonschema | `>=4` via `uv.lock` | MIT | MCP tool input validation |
-| openhands-sdk / openhands-tools | `1.63.1` (sdk-check group) | MIT | Plugin-load verification |
+| openhands-sdk / openhands-tools | `1.64.1` (sdk-check group) | MIT | Plugin-load verification |
 
 Sources: OSS CAD Suite <https://github.com/YosysHQ/oss-cad-suite-build>
 (each tool's upstream revision is recorded in its license file); NVC
@@ -84,3 +84,10 @@ CC0-1.0) and Apicula (MIT).
 `plugins/fpga/hooks/scripts/safety_rail.py`, `protect_generated.py` and
 the vision/profile hooks are adapted from `VibeBB/firmware-agent`
 (BSD-3-Clause, same copyright holder).
+
+## Workflow security lint tools
+
+- zizmor 1.33.1: MIT; downloaded as the pinned PyPI wheel by workflow lint and
+  run unmodified against `.github/workflows`.
+- actionlint 1.7.12: MIT; downloaded as the pinned release tarball by workflow
+  lint and run unmodified against `.github/workflows`.
