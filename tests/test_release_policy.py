@@ -153,7 +153,9 @@ def test_detached_tag_checkout_binds_verified_commit(
     git("tag", TAG)
     release = None
 
-    def resolve(path: Path, *, allow_legacy: bool = True) -> installed.ReleaseImage | None:
+    def resolve(
+        path: Path, *, allow_legacy: bool = True, require_cache: bool = False
+    ) -> installed.ReleaseImage | None:
         assert path == plugin and not allow_legacy
         return release
 
@@ -209,6 +211,19 @@ def test_verified_release_cache_reuses_local_bundle_and_root(
     assert installed.resolve_if_released(plugin) == installed.ReleaseImage(DIGEST, SHA)
     if not writable:
         assert "cannot cache verified release metadata" in capsys.readouterr().err
+        installed_root = tmp_path / "installed"
+        metadata = installed_root / ".plugin"
+        metadata.mkdir(parents=True)
+        (metadata / "plugin.json").write_bytes(plugin.read_bytes())
+        monkeypatch.setattr(launcher, "__file__", str(installed_root / "scripts/fpga_launcher.py"))
+        monkeypatch.setattr(launcher, "fpga_release_image", installed)
+        monkeypatch.setattr(launcher, "running_inside_tools_image", lambda: False)
+        monkeypatch.setattr(launcher.sys, "argv", ["fpga_launcher.py", "prewarm", "--warn"])
+        monkeypatch.delenv("FPGA_TOOLS_IMAGE", raising=False)
+        assert launcher.main() != 0
+        result = capsys.readouterr()
+        assert "cannot cache verified release metadata: read-only cache" in result.err
+        assert "tools image ready" not in result.out
         return
     offline = True
     assert installed.resolve_if_released(plugin) == installed.ReleaseImage(DIGEST, SHA)
@@ -261,7 +276,9 @@ def test_installed_launcher_does_not_fall_back_to_lock(
         json.dumps({"image": installed.IMAGE, "digest": DIGEST}), encoding="utf-8"
     )
 
-    def unavailable(_path: Path, *, cache: Path | None = None) -> installed.ReleaseImage:
+    def unavailable(
+        _path: Path, *, cache: Path | None = None, require_cache: bool = False
+    ) -> installed.ReleaseImage:
         raise ValueError("unverified image")
 
     monkeypatch.delenv("FPGA_TOOLS_IMAGE", raising=False)
@@ -287,7 +304,7 @@ def test_installed_launcher_resolves_default_branch_lock_without_gh(
     def which(name: str) -> str | None:
         return "docker" if name == "docker" else None
 
-    def resolve(path: Path) -> None:
+    def resolve(path: Path, *, require_cache: bool = False) -> None:
         assert path == metadata / "plugin.json"
 
     monkeypatch.delenv("FPGA_TOOLS_IMAGE", raising=False)

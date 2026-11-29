@@ -75,7 +75,13 @@ def _release_tag(plugin_json: Path) -> str:
     return f"v{version}"
 
 
-def resolve(plugin_json: Path, *, cache: Path | None = None) -> ReleaseImage:
+class CacheWriteError(OSError):
+    pass
+
+
+def resolve(
+    plugin_json: Path, *, cache: Path | None = None, require_cache: bool = False
+) -> ReleaseImage:
     tag = _release_tag(plugin_json)
     try:
         data = _download(tag, MANIFEST)
@@ -99,6 +105,8 @@ def resolve(plugin_json: Path, *, cache: Path | None = None) -> ReleaseImage:
         try:
             _write_cache(cache, manifest, bundle, root)
         except OSError as exc:
+            if require_cache:
+                raise CacheWriteError(f"cannot cache verified release metadata: {exc}") from exc
             print(f"warning: cannot cache verified release metadata: {exc}", file=sys.stderr)
         return release
 
@@ -191,13 +199,15 @@ def verify_local(
     return image
 
 
-def resolve_if_released(plugin_json: Path, *, allow_legacy: bool = True) -> ReleaseImage | None:
+def resolve_if_released(
+    plugin_json: Path, *, allow_legacy: bool = True, require_cache: bool = False
+) -> ReleaseImage | None:
     cache = _cache_path(_release_tag(plugin_json))
     cached = _resolve_cached(plugin_json, cache)
     if cached is not None:
         return cached
     try:
-        return resolve(plugin_json, cache=cache)
+        return resolve(plugin_json, cache=cache, require_cache=require_cache)
     except MissingManifest as missing:
         tag = missing.tag
         try:
@@ -227,7 +237,9 @@ def resolve_if_released(plugin_json: Path, *, allow_legacy: bool = True) -> Rele
         raise missing
 
 
-def resolve_checkout(plugin_json: Path, root: Path) -> ReleaseImage | None:
+def resolve_checkout(
+    plugin_json: Path, root: Path, *, require_cache: bool = False
+) -> ReleaseImage | None:
     git = shutil.which("git")
     if git is None:
         return None
@@ -246,7 +258,7 @@ def resolve_checkout(plugin_json: Path, root: Path) -> ReleaseImage | None:
     )
     if match.returncode != 0 or match.stdout.strip() != tag:
         return None
-    release = resolve_if_released(plugin_json, allow_legacy=False)
+    release = resolve_if_released(plugin_json, allow_legacy=False, require_cache=require_cache)
     if release is not None:
         commit = subprocess.check_output(
             [git, "rev-parse", "--verify", "HEAD"],
