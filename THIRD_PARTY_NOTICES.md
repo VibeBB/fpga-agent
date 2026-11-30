@@ -12,7 +12,7 @@ Lattice, Gowin) tool or binary.
 | Ubuntu 26.04 | `ubuntu:26.04@sha256:da6fc2be…` | various | Base image |
 | uv | `ghcr.io/astral-sh/uv:0.13.10` | Apache-2.0 / MIT | Python and package manager |
 | CPython | 3.14.x via uv | PSF-2.0 | Runtime |
-| OSS CAD Suite | release `2026-11-29`, asset `oss-cad-suite-linux-x64-20261129.tgz`, sha256 `249d7688989f86a7bf19d16da637318c1014ff085381fd32720e7e278550b999` | bundle of the tools below; each keeps its license in `/opt/oss-cad-suite/license` | Toolchain bundle |
+| OSS CAD Suite | release `2026-11-30`, asset `oss-cad-suite-linux-x64-20261130.tgz`, sha256 `854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5` | bundle of the tools below; each keeps its license in `/opt/oss-cad-suite/license` | Toolchain bundle |
 | Yosys (+ ABC) | 0.71+34 (suite) | ISC (ABC: BSD-style) | Synthesis |
 | GHDL Yosys plugin | suite | GPL-3.0 | VHDL front end for synthesis and formal |
 | GHDL | 7.0.0-dev (suite) | GPL-2.0 | Optional VHDL tool |
@@ -29,12 +29,12 @@ Lattice, Gowin) tool or binary.
 | GCC (g++), GNU Make | Ubuntu 26.04 apt | GPL-3.0-or-later (runtime library exception) | Build Verilator coverage models |
 | openFPGALoader | 1.2.0 (suite) | Apache-2.0 | Host-only programming |
 | NVC | 1.23.1, asset `nvc_1.23.1-1_amd64_ubuntu-26.04.deb`, sha256 `ea4f2b691788deb71c51ad4b850d6512970dd2b9bb73c1826684752d2f6082d5` | GPL-3.0-or-later | VHDL analysis, lint and simulation |
-| coverage | `7.16.2` (dev group) | Apache-2.0 | Test coverage measurement |
+| coverage | `7.18.0` (dev group) | Apache-2.0 | Test coverage measurement |
 | pytest-cov | `7.1.0` (dev group) | MIT | Pytest coverage integration |
 | pydantic | `>=2` via `uv.lock` | MIT | Contract models |
 | mcp | `>=2` via `uv.lock` | MIT | MCP server |
 | jsonschema | `>=4` via `uv.lock` | MIT | MCP tool input validation |
-| openhands-sdk / openhands-tools | `1.64.1` (sdk-check group) | MIT | Plugin-load verification |
+| openhands-sdk / openhands-tools | `1.65.0` (sdk-check group) | MIT | Plugin-load verification |
 
 Sources: OSS CAD Suite <https://github.com/YosysHQ/oss-cad-suite-build>
 (each tool's upstream revision is recorded in its license file); NVC
