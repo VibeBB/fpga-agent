@@ -34,7 +34,7 @@ Lattice, Gowin) tool or binary.
 | pydantic | `>=2` via `uv.lock` | MIT | Contract models |
 | mcp | `>=2` via `uv.lock` | MIT | MCP server |
 | jsonschema | `>=4` via `uv.lock` | MIT | MCP tool input validation |
-| openhands-sdk / openhands-tools | `1.64.1` (sdk-check group) | MIT | Plugin-load verification |
+| openhands-sdk / openhands-tools | `1.65.0` (sdk-check group) | MIT | Plugin-load verification |
 
 Sources: OSS CAD Suite <https://github.com/YosysHQ/oss-cad-suite-build>
 (each tool's upstream revision is recorded in its license file); NVC
