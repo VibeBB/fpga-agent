@@ -1,7 +1,7 @@
 ---
 name: fpga-sibling-cooperation
 description: How the FPGA plugin exchanges JSON artifacts with sibling plugins — circuit connectivity in, fpga-pinmap out, and fpga-request change proposals.
-version: 1.2.1
+version: 1.2.2
 license: BSD-3-Clause
 triggers:
   - circuit
