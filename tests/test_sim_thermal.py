@@ -161,7 +161,8 @@ def test_round_trip_pass_and_gate(ulx3s: Path, monkeypatch: pytest.MonkeyPatch) 
         "U1.tj": "pass",
         "provenance": "pass",
     }
-    checks = [c for c in run_gates(ulx3s, root / "gates", full=False).checks]
+    monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(root.parent))
+    checks = [c for c in run_gates(ulx3s, root / "gates", full=False, root=root).checks]
     sim = [c for c in checks if c.id == "fpga.sim_thermal"]
     assert [c.status for c in sim] == ["pass", "pass", "pass"]
     assert sim[1].evidence == ["measured=80"]
@@ -309,11 +310,14 @@ def test_cli_and_mcp_round_trip(
     assert cli.main(["sim-check", str(ulx3s)]) == 1
     assert json.loads(capsys.readouterr().out)["verdict"] == "unknown"
     _answer(root, contract, ulx3s, PASSING)
-    payload = mcp_server.dispatch("fpga_sim_thermal_check", {"contract_path": str(ulx3s)})
+    payload = mcp_server.dispatch(
+        "fpga_sim_thermal_check", {"workspace": str(root), "contract_path": str(ulx3s)}
+    )
     assert payload["verdict"] == "pass"
     with pytest.raises(ValueError, match="outside the workspace"):
         mcp_server.dispatch(
-            "fpga_sim_thermal_request", {"contract_path": str(ulx3s), "out_dir": "/tmp"}
+            "fpga_sim_thermal_request",
+            {"workspace": str(root), "contract_path": str(ulx3s), "out_dir": "/tmp"},
         )
 
 

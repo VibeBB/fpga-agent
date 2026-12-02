@@ -131,5 +131,7 @@ def test_artifact_rejects_extra_keys_and_wrong_kind(ulx3s: Path) -> None:
 def test_mcp_dispatch(ulx3s: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(ulx3s.parents[2]))
     _gated(ulx3s)
-    payload = mcp_server.dispatch("fpga_production_export", {"contract_path": str(ulx3s)})
+    payload = mcp_server.dispatch(
+        "fpga_production_export", {"workspace": str(ulx3s.parents[2]), "contract_path": str(ulx3s)}
+    )
     assert payload["verdict"] == "pass", payload

@@ -433,7 +433,10 @@ def test_render_failure_never_changes_verdict(tmp_path: Path) -> None:
     assert all(r["view"] != "timing" for r in rendered)
 
 
-def test_mcp_call_returns_image_content(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("build_dir", ["build", "../parent-build"])
+def test_mcp_call_returns_image_content(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, build_dir: str
+) -> None:
     import asyncio
     import base64
     import shutil
@@ -446,6 +449,10 @@ def test_mcp_call_returns_image_content(tmp_path: Path, monkeypatch: pytest.Monk
     work = tmp_path / "proj"
     work.mkdir()
     shutil.copytree(EXAMPLES / "uart-echo-icebreaker", work, dirs_exist_ok=True)
+    contract_path = work / "uart-echo.fpga.json"
+    contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    contract["build"]["dir"] = build_dir
+    contract_path.write_text(json.dumps(contract), encoding="utf-8")
 
     async def invoke() -> mcp.types.CallToolResult:
         result = await mcp_server.call_tool(
@@ -453,7 +460,8 @@ def test_mcp_call_returns_image_content(tmp_path: Path, monkeypatch: pytest.Monk
             mcp.types.CallToolRequestParams(
                 name="fpga_render",
                 arguments={
-                    "contract_path": str(work / "uart-echo.fpga.json"),
+                    "workspace": str(work),
+                    "contract_path": contract_path.name,
                     "view": "pinmap",
                 },
             ),
@@ -462,6 +470,15 @@ def test_mcp_call_returns_image_content(tmp_path: Path, monkeypatch: pytest.Monk
         return result
 
     result = asyncio.run(invoke())
+    if build_dir == "../parent-build":
+        assert result.is_error is False
+        error = result.content[0]
+        assert isinstance(error, mcp.types.TextContent)
+        payload = json.loads(error.text)
+        assert payload["verdict"] == "fail"
+        assert "outside the workspace" in payload["detail"]
+        assert not (work / "fpga-reports").exists()
+        return
     assert result.is_error is False
     images = [c for c in result.content if isinstance(c, mcp.types.ImageContent)]
     assert images and images[0].mime_type == "image/png"

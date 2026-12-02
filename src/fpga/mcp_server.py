@@ -40,7 +40,7 @@ from .records import (
     records_search,
     records_summary,
 )
-from .workspace import workspace_path
+from .workspace import reject_symlinks, workspace_path
 
 _CONTRACT = {"contract_path": {"type": "string"}}
 _OUT = {"out_dir": {"type": "string"}}
@@ -301,12 +301,36 @@ _MAX_IMAGES = 8
 _MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 
+def _scoped_tool(name: str) -> bool:
+    return (
+        (name in TOOLS and not TOOLS[name][2])
+        or name.startswith(("fpga_record", "fpga_ux_"))
+        or name == "fpga_sim_thermal_check"
+    )
+
+
+def _workspace_schema(schema: dict[str, object]) -> dict[str, object]:
+    properties = cast(Mapping[str, object], schema.get("properties", {}))
+    required = cast(list[str], schema.get("required", []))
+    return {
+        **schema,
+        "properties": {
+            **properties,
+            "workspace": {
+                "type": "string",
+                "description": "Absolute path of the selected conversation workspace.",
+            },
+        },
+        "required": [*required, "workspace"],
+    }
+
+
 def tool_specs() -> list[types.Tool]:
     return [
         types.Tool(
             name=name,
             description=description,
-            input_schema=schema,
+            input_schema=_workspace_schema(schema) if _scoped_tool(name) else schema,
             annotations=types.ToolAnnotations(read_only_hint=read_only),
         )
         for name, (description, schema, read_only) in TOOLS.items()
@@ -326,13 +350,13 @@ def _str(arguments: dict[str, object], key: str) -> str:
     return value
 
 
-def _contract(arguments: dict[str, object]) -> Path:
-    return workspace_path(_str(arguments, "contract_path"))
+def _contract(arguments: dict[str, object], root: Path | None) -> Path:
+    return workspace_path(_str(arguments, "contract_path"), root)
 
 
-def _opt_path(arguments: dict[str, object], key: str) -> Path | None:
+def _opt_path(arguments: dict[str, object], key: str, root: Path | None) -> Path | None:
     value = arguments.get(key)
-    return workspace_path(value) if isinstance(value, str) and value else None
+    return workspace_path(value, root) if isinstance(value, str) and value else None
 
 
 def _opt_str(arguments: dict[str, object], key: str) -> str | None:
@@ -355,73 +379,95 @@ def _strs(arguments: dict[str, object], key: str) -> list[str]:
 
 
 def dispatch(name: str, arguments: dict[str, object]) -> service.Json:
+    root = None
+    if _scoped_tool(name):
+        arguments = arguments.copy()
+        value = arguments.pop("workspace", None)
+        if not isinstance(value, str) or not Path(value).is_absolute():
+            raise ValueError("workspace must be the absolute path of the conversation workspace")
+        root = workspace_path(value)
+        if not root.is_dir():
+            raise ValueError("workspace must be an existing directory")
+
+    def output_dir(input_key: str = "contract_path") -> Path:
+        explicit = _opt_path(arguments, "out_dir", root)
+        path = explicit or workspace_path(
+            workspace_path(_str(arguments, input_key), root).parent / "fpga-reports", root
+        )
+        reject_symlinks(path)
+        return path
+
     handlers: dict[str, Callable[[], service.Json]] = {
         "fpga_doctor": service.doctor_payload,
-        "fpga_validate": lambda: service.validate_payload(_contract(arguments)),
+        "fpga_validate": lambda: service.validate_payload(_contract(arguments, root)),
         "fpga_check": lambda: service.gates_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir"), full=False
+            _contract(arguments, root), output_dir(), full=False, root=root
         ),
         "fpga_gates": lambda: service.gates_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir"), full=True
+            _contract(arguments, root), output_dir(), full=True, root=root
         ),
-        "fpga_constraints": lambda: service.constraints_payload(_contract(arguments)),
+        "fpga_constraints": lambda: service.constraints_payload(
+            _contract(arguments, root), root=root
+        ),
         "fpga_pinmap_export": lambda: service.pinmap_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), output_dir(), root=root
         ),
         "fpga_regmap_export": lambda: service.regmap_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), output_dir(), root=root
         ),
         "fpga_lint": lambda: service.lint_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), output_dir(), root=root
         ),
         "fpga_sim": lambda: service.sim_payload(
-            _contract(arguments), _str(arguments, "simulation"), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), _str(arguments, "simulation"), output_dir(), root=root
         ),
         "fpga_formal": lambda: service.formal_payload(
-            _contract(arguments), _str(arguments, "formal"), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), _str(arguments, "formal"), output_dir(), root=root
         ),
         "fpga_build": lambda: service.build_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), output_dir(), root=root
         ),
         "fpga_production_export": lambda: service.production_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), output_dir(), root=root
         ),
         "fpga_request": lambda: service.request_payload(
-            _contract(arguments),
-            _opt_path(arguments, "out_dir"),
+            _contract(arguments, root),
+            output_dir(),
             target=_str(arguments, "target"),
             risk=_str(arguments, "risk"),
             change=_str(arguments, "change"),
             rationale=_str(arguments, "rationale"),
             nets=_strs(arguments, "nets"),
             failing_checks=_strs(arguments, "failing_checks"),
+            root=root,
             extra_inputs=_strs(arguments, "inputs"),
             decision_refs=_strs(arguments, "decision_refs"),
         ),
         "fpga_sim_thermal_request": lambda: service.sim_request_payload(
-            _contract(arguments), _opt_path(arguments, "out_dir")
+            _contract(arguments, root), output_dir(), root=root
         ),
-        "fpga_sim_thermal_check": lambda: service.sim_check_payload(_contract(arguments)),
+        "fpga_sim_thermal_check": lambda: service.sim_check_payload(
+            _contract(arguments, root), root=root
+        ),
         "fpga_profile": lambda: service.profile_payload(_opt_str(arguments, "profile")),
         "fpga_render": lambda: service.render_payload(
-            _contract(arguments),
-            _opt_path(arguments, "out_dir"),
+            _contract(arguments, root),
+            output_dir(),
             _opt_str(arguments, "view") or "all",
+            root=root,
         ),
-        "fpga_record_decision": lambda: record_decision(arguments),
-        "fpga_record_impression": lambda: record_impression(arguments),
-        "fpga_record_vision_review": lambda: record_vision_review(arguments),
-        "fpga_records_status": records_summary,
-        "fpga_record_reconcile": lambda: record_reconcile(arguments),
-        "fpga_record_insight": lambda: record_insight(arguments),
-        "fpga_record_song_receipt": lambda: record_song_receipt(arguments),
-        "fpga_record_read": lambda: record_read(arguments),
-        "fpga_records_digest": records_digest,
-        "fpga_records_search": lambda: records_search(arguments),
-        "fpga_ux_inbox": lambda: service.ux_inbox_payload(_opt_path(arguments, "workspace")),
-        "fpga_ux_respond": lambda: service.ux_respond_payload(
-            _opt_path(arguments, "workspace"), arguments
-        ),
+        "fpga_record_decision": lambda: record_decision(arguments, root),
+        "fpga_record_impression": lambda: record_impression(arguments, root),
+        "fpga_record_vision_review": lambda: record_vision_review(arguments, root),
+        "fpga_records_status": lambda: records_summary(root),
+        "fpga_record_reconcile": lambda: record_reconcile(arguments, root),
+        "fpga_record_insight": lambda: record_insight(arguments, root),
+        "fpga_record_song_receipt": lambda: record_song_receipt(arguments, root),
+        "fpga_record_read": lambda: record_read(arguments, root),
+        "fpga_records_digest": lambda: records_digest(root),
+        "fpga_records_search": lambda: records_search(arguments, root),
+        "fpga_ux_inbox": lambda: service.ux_inbox_payload(root),
+        "fpga_ux_respond": lambda: service.ux_respond_payload(root, arguments),
     }
     handler = handlers.get(name)
     if handler is None:

@@ -69,23 +69,32 @@ def test_gate_verdicts_are_not_transport_errors(
 
 def test_mcp_contains_relative_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
+    selected = tmp_path / "selected"
+    selected.mkdir()
     captured: dict[str, Path | None] = {}
 
-    def capture_gates(contract_path: Path, out_dir: Path | None, *, full: bool) -> service.Json:
+    def capture_gates(
+        contract_path: Path, out_dir: Path | None, *, full: bool, root: Path | None = None
+    ) -> service.Json:
         captured["contract_path"] = contract_path
         captured["out_dir"] = out_dir
+        assert root == selected
         assert full is False
         return {"verdict": "unknown"}
 
     monkeypatch.setattr(service, "gates_payload", capture_gates)
     result = _call_result(
         "fpga_check",
-        {"contract_path": "contracts/device.fpga.json", "out_dir": "reports"},
+        {
+            "workspace": str(selected),
+            "contract_path": "contracts/device.fpga.json",
+            "out_dir": "reports",
+        },
     )
     assert result.is_error is False
     assert captured == {
-        "contract_path": tmp_path / "contracts" / "device.fpga.json",
-        "out_dir": tmp_path / "reports",
+        "contract_path": selected / "contracts" / "device.fpga.json",
+        "out_dir": selected / "reports",
     }
 
 
@@ -124,6 +133,7 @@ def test_mcp_rejects_out_dir_outside_workspace(
     result = _call_result(
         "fpga_check",
         {
+            "workspace": str(tmp_path),
             "contract_path": "design.fpga.json",
             "out_dir": str(tmp_path.parent / "outside-reports"),
         },
@@ -131,3 +141,14 @@ def test_mcp_rejects_out_dir_outside_workspace(
     assert result.is_error is True
     assert _payload(result)["error_type"] == "ValueError"
     assert "path is outside the workspace" in _payload(result)["detail"]
+
+
+def test_report_writer_requires_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
+    result = _call_result("fpga_check", {"contract_path": "design.json"})
+    assert result.is_error is True
+    assert any(
+        "'workspace' is a required property" in block.text
+        for block in result.content
+        if isinstance(block, mcp.types.TextContent)
+    )
