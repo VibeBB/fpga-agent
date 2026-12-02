@@ -72,7 +72,7 @@ def _envelope_v3(artifact: Path, sources: list[Path], stage: str, root: Path | N
 
 def _output_path(contract_path: Path, relative: str, root: Path | None) -> Path:
     if root is None:
-        return resolve(contract_path, relative)
+        return resolve(contract_path.resolve(), relative)
     return workspace_path(contract_path.parent / relative, root)
 
 
