@@ -7,6 +7,10 @@ the CLI. Every tool returns a JSON payload with `verdict` plus
 exception becomes `isError` with `verdict: fail` — the transport fails
 closed. Read-only tools set `readOnlyHint`.
 
+All FPGA liaison (`fpga_ux_*`) and VRP (`fpga_record_*`,
+`fpga_records_*`) tools, and all tools that write, require the absolute `workspace` path of the
+selected conversation workspace within the tools mount.
+
 | tool | inputs (required bold) | effect / output | errors |
 | --- | --- | --- | --- |
 | `fpga_doctor` | — | tool versions, `verdict` | read-only |
@@ -36,8 +40,8 @@ closed. Read-only tools set `readOnlyHint`.
 | `fpga_record_read` | ReadInput fields | read receipt for a sister artifact | sha256-pinned |
 | `fpga_records_digest` | — | family-wide integrity, open concerns, disputes, unanswered reads | read-only |
 | `fpga_records_search` | query, system, kind, stage, artifact, severity, open_only, limit | matching impressions | read-only |
-| `fpga_ux_inbox` | workspace | request states new/answered/stale/blocked, malformed files | read-only |
-| `fpga_ux_respond` | **request**, **status**, reason, artifacts, gate_verdicts, gate_report, decision_refs, impression_refs, questions_for_user, workspace | writes `liaison/<id>.ux-response.json` | every refusal rule → `fail` |
+| `fpga_ux_inbox` | **workspace** | request states new/answered/stale/blocked, malformed files | read-only |
+| `fpga_ux_respond` | **request**, **status**, reason, artifacts, gate_verdicts, gate_report, decision_refs, impression_refs, questions_for_user, **workspace** | writes `liaison/<id>.ux-response.json` | every refusal rule → `fail` |
 
 Board programming (`fpga program`) is deliberately **not** exposed over
 MCP; it is a host-only CLI command.

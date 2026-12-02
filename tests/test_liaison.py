@@ -362,6 +362,12 @@ def test_mcp_and_cli_roundtrip(
 
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(tmp_path))
     _request(tmp_path, "job-cli")
+    with pytest.raises(ValueError, match="workspace must be the absolute path"):
+        mcp_server.dispatch("fpga_ux_inbox", {})
+    selected = tmp_path / "selected"
+    selected.mkdir()
+    status = mcp_server.dispatch("fpga_records_status", {"workspace": str(selected)})
+    assert status["records_dir"] == str(selected / "observations" / "fpga")
     payload = mcp_server.dispatch("fpga_ux_inbox", {"workspace": str(tmp_path)})
     assert payload["counts"] == {"new": 1, "answered": 0, "stale": 0, "blocked": 0}
     answer = tmp_path / "answer.json"

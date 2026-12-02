@@ -156,7 +156,11 @@ def spdx_ids(path: Path) -> list[str]:
 
 
 def check_circuit_provenance(
-    contract: FpgaContract, contract_path: Path, circuit_sha: str | None
+    contract: FpgaContract,
+    contract_path: Path,
+    circuit_sha: str | None,
+    *,
+    root: Path | None = None,
 ) -> Check:
     """Interchange envelope v3 sidecar of the pinned circuit connectivity.
 
@@ -168,7 +172,7 @@ def check_circuit_provenance(
 
     assert contract.circuit is not None
     path = resolve(contract_path, contract.circuit.connectivity)
-    status, detail = check_envelope(path, "circuit", workspace_root(), circuit_sha)
+    status, detail = check_envelope(path, "circuit", root or workspace_root(), circuit_sha)
     return Check(
         id="fpga.import_provenance",
         subject=contract.circuit.connectivity,
@@ -177,13 +181,13 @@ def check_circuit_provenance(
     )
 
 
-def write_envelope_v3(artifact: Path, sources: list[Path]) -> None:
+def write_envelope_v3(artifact: Path, sources: list[Path], root: Path | None = None) -> None:
     """Write the envelope v3 sidecar; a broken fpga decision log removes it."""
     from ._envelope import sidecar_path, write_envelope
     from .workspace import workspace_root
 
     try:
-        write_envelope(artifact, "fpga", sources, workspace_root())
+        write_envelope(artifact, "fpga", sources, root or workspace_root())
     except ValueError:
         sidecar_path(artifact).unlink(missing_ok=True)
         raise
@@ -563,7 +567,9 @@ def check_bitstream(
     )
 
 
-def sim_thermal_checks(contract: FpgaContract, contract_path: Path) -> list[Check]:
+def sim_thermal_checks(
+    contract: FpgaContract, contract_path: Path, *, root: Path | None = None
+) -> list[Check]:
     """``fpga.sim_thermal``: simulation-agent's hash-bound junction-temperature answer.
 
     fpga gates are binary, so a simulation ``unknown`` (missing, deferred or
@@ -573,7 +579,7 @@ def sim_thermal_checks(contract: FpgaContract, contract_path: Path) -> list[Chec
     from .workspace import workspace_root
 
     findings = thermal_findings(
-        contract, resolve_response(contract, contract_path), workspace_root()
+        contract, resolve_response(contract, contract_path), root or workspace_root()
     )
     return [
         Check(
@@ -613,6 +619,7 @@ def run_gates(
     *,
     full: bool = True,
     profile_dirs: list[Path] | None = None,
+    root: Path | None = None,
 ) -> GateReport:
     contract_path = contract_path.resolve()
     contract_sha = sha256_file(contract_path)
@@ -631,6 +638,12 @@ def run_gates(
             verdict=FAIL,
             checks=[Check(id="fpga.contract", status="fail", detail=str(exc))],
         )
+    if full and root is not None:
+        from .workspace import reject_symlinks, workspace_path
+
+        reject_symlinks(workspace_path(contract_path.parent / contract.build.dir, root))
+        workspace_path(contract_path.parent / contract.build.bitstream, root)
+        workspace_path(contract_path.parent / contract.build.constraints, root)
     out_dir.mkdir(parents=True, exist_ok=True)
     resolved = resolve_contract_libraries(contract, contract_path)
     checks = [
@@ -650,9 +663,9 @@ def run_gates(
     else:
         checks.append(check_netlist_match(contract, profile, circuit))
     if contract.circuit is not None and circuit is not None:
-        checks.append(check_circuit_provenance(contract, contract_path, circuit_sha))
+        checks.append(check_circuit_provenance(contract, contract_path, circuit_sha, root=root))
     if contract.thermal is not None:
-        checks += sim_thermal_checks(contract, contract_path)
+        checks += sim_thermal_checks(contract, contract_path, root=root)
     bitstream_sha: str | None = None
     renders: list[RenderRef] = []
     if full:
@@ -850,7 +863,9 @@ def report_markdown(report: GateReport) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_outputs(contract_path: Path, report: GateReport, out_dir: Path) -> list[Path]:
+def write_outputs(
+    contract_path: Path, report: GateReport, out_dir: Path, *, root: Path | None = None
+) -> list[Path]:
     """Write the report plus the pin map export and its Markdown view."""
     out_dir.mkdir(parents=True, exist_ok=True)
     written = [
@@ -878,7 +893,7 @@ def write_outputs(contract_path: Path, report: GateReport, out_dir: Path) -> lis
     )
     written.append(pinmap_path)
     with contextlib.suppress(ValueError):  # no sidecar: the import check fails closed
-        write_envelope_v3(pinmap_path, sources)
+        write_envelope_v3(pinmap_path, sources, root)
     written.append(write_text(out_dir / f"{contract.name}.fpga-pinmap.md", pinmap_markdown(pinmap)))
     try:
         from .render import pinmap_canvas, report_canvas, write_png

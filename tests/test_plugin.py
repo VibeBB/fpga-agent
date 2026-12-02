@@ -309,3 +309,27 @@ def test_launcher_program_fails_closed_on_host(ulx3s: Path, tmp_path: Path) -> N
     result = _launch(["program", str(ulx3s), "--confirm-sha256", "0" * 64, "--dry-run"], tmp_path)
     assert result.returncode != 0
     assert json.loads(result.stdout)["verdict"] == "fail"
+
+
+def test_generated_guard_only_protects_own_liaison_and_allows_reads(tmp_path: Path) -> None:
+    liaison = tmp_path / "liaison"
+    liaison.mkdir()
+    for identifier, owner in (("sister", "firmware"), ("own", "fpga")):
+        (liaison / f"{identifier}.ux-request.json").write_text(
+            json.dumps({"target_agent": owner}), encoding="utf-8"
+        )
+    for path, edit_status in (
+        ("liaison/sister.ux-response.json", 0),
+        ("liaison/own.ux-response.json", 2),
+        ("liaison/notice.bard-song.json", 0),
+        ("fw-reports/sim-count.log", 0),
+        ("fpga-reports/sim-count.log", 2),
+        ("observations/firmware/decisions.jsonl", 0),
+    ):
+        for action, expected in (("view", 0), ("str_replace", edit_status)):
+            payload = {
+                "working_dir": str(tmp_path),
+                "tool_name": "file_editor",
+                "tool_input": {"command": action, "path": path},
+            }
+            assert _hook("protect_generated.py", payload).returncode == expected, (path, action)

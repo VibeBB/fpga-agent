@@ -29,7 +29,7 @@ from .requests import write_request
 from .sim import run_simulation
 from .sim_thermal import thermal_check, write_sim_request
 from .toolrun import run_tool
-from .workspace import workspace_path, workspace_root
+from .workspace import reject_symlinks, workspace_path, workspace_root
 
 type Json = dict[str, object]
 
@@ -61,13 +61,19 @@ def _sources(contract: FpgaContract, contract_path: Path) -> list[Path]:
     return sources
 
 
-def _envelope_v3(artifact: Path, sources: list[Path], stage: str) -> Json | None:
+def _envelope_v3(artifact: Path, sources: list[Path], stage: str, root: Path | None) -> Json | None:
     """Write the envelope v3 sidecar; a refusal becomes the stage's fail payload."""
     try:
-        write_envelope_v3(artifact, sources)
+        write_envelope_v3(artifact, sources, root)
     except ValueError as exc:
         return {"verdict": FAIL, "stage": stage, "detail": f"provenance refused: {exc}"}
     return None
+
+
+def _output_path(contract_path: Path, relative: str, root: Path | None) -> Path:
+    if root is None:
+        return resolve(contract_path, relative)
+    return workspace_path(contract_path.parent / relative, root)
 
 
 def doctor_payload() -> Json:
@@ -133,10 +139,12 @@ def vision_points(images: list[str]) -> list[dict[str, str]]:
     ]
 
 
-def gates_payload(contract_path: Path, out_dir: Path | None, *, full: bool) -> Json:
+def gates_payload(
+    contract_path: Path, out_dir: Path | None, *, full: bool, root: Path | None = None
+) -> Json:
     out = out_dir or default_out(contract_path)
-    report = run_gates(contract_path, out, full=full)
-    written = write_outputs(contract_path.resolve(), report, out)
+    report = run_gates(contract_path, out, full=full, root=root)
+    written = write_outputs(contract_path.resolve(), report, out, root=root)
     payload: Json = json.loads(report.model_dump_json())
     payload["written"] = [str(p) for p in written]
     images = _images(written)
@@ -146,19 +154,19 @@ def gates_payload(contract_path: Path, out_dir: Path | None, *, full: bool) -> J
     return payload
 
 
-def constraints_payload(contract_path: Path) -> Json:
+def constraints_payload(contract_path: Path, *, root: Path | None = None) -> Json:
     try:
         contract, profile = _load(contract_path)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "constraints", "detail": str(exc)}
     path = write_text(
-        resolve(contract_path.resolve(), contract.build.constraints),
+        _output_path(contract_path, contract.build.constraints, root),
         constraints_text(contract, profile),
     )
     return {"verdict": PASS, "stage": "constraints", "written": [str(path)]}
 
 
-def pinmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def pinmap_payload(contract_path: Path, out_dir: Path | None, *, root: Path | None = None) -> Json:
     try:
         contract, profile = _load(contract_path)
     except (OSError, ValueError, ValidationError) as exc:
@@ -171,7 +179,7 @@ def pinmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
         out / f"{contract.name}.fpga-pinmap.json",
         json.dumps(pinmap.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
     )
-    refused = _envelope_v3(json_path, _sources(contract, contract_path), "pinmap")
+    refused = _envelope_v3(json_path, _sources(contract, contract_path), "pinmap", root)
     if refused is not None:
         return refused
     md_path = write_text(out / f"{contract.name}.fpga-pinmap.md", pinmap_markdown(pinmap))
@@ -197,7 +205,7 @@ def pinmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
     return payload
 
 
-def regmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def regmap_payload(contract_path: Path, out_dir: Path | None, *, root: Path | None = None) -> Json:
     """Write the HDL register constants and ``<name>.fpga-regmap.json`` for firmware-agent."""
     try:
         contract = load_contract(contract_path)
@@ -207,7 +215,7 @@ def regmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
         return {"verdict": FAIL, "stage": "regmap", "detail": str(exc)}
     out = out_dir or default_out(contract_path)
     package = write_text(
-        resolve(contract_path.resolve(), contract.registers.hdl_package),
+        _output_path(contract_path, contract.registers.hdl_package, root),
         hdl_package_text(contract),
     )
     export = regmap_export(contract, sha256_file(contract_path))
@@ -215,7 +223,7 @@ def regmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
         out / f"{contract.name}.fpga-regmap.json",
         json.dumps(export.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
     )
-    refused = _envelope_v3(path, [contract_path], "regmap")
+    refused = _envelope_v3(path, [contract_path], "regmap", root)
     if refused is not None:
         return refused
     return {
@@ -227,7 +235,9 @@ def regmap_payload(contract_path: Path, out_dir: Path | None) -> Json:
     }
 
 
-def sim_payload(contract_path: Path, sim_id: str, out_dir: Path | None) -> Json:
+def sim_payload(
+    contract_path: Path, sim_id: str, out_dir: Path | None, *, root: Path | None = None
+) -> Json:
     try:
         contract = load_contract(contract_path)
     except (OSError, ValueError, ValidationError) as exc:
@@ -235,6 +245,8 @@ def sim_payload(contract_path: Path, sim_id: str, out_dir: Path | None) -> Json:
     sim = contract.simulation(sim_id)
     if sim is None:
         return {"verdict": FAIL, "stage": "sim", "detail": f"unknown simulation {sim_id}"}
+    if root is not None:
+        reject_symlinks(_output_path(contract_path, contract.build.dir, root))
     out = out_dir or default_out(contract_path)
     result = run_simulation(contract, contract_path.resolve(), sim, out)
     payload: Json = {
@@ -263,7 +275,9 @@ def sim_payload(contract_path: Path, sim_id: str, out_dir: Path | None) -> Json:
     return payload
 
 
-def formal_payload(contract_path: Path, run_id: str, out_dir: Path | None) -> Json:
+def formal_payload(
+    contract_path: Path, run_id: str, out_dir: Path | None, *, root: Path | None = None
+) -> Json:
     try:
         contract = load_contract(contract_path)
     except (OSError, ValueError, ValidationError) as exc:
@@ -271,6 +285,8 @@ def formal_payload(contract_path: Path, run_id: str, out_dir: Path | None) -> Js
     run = contract.formal_run(run_id)
     if run is None:
         return {"verdict": FAIL, "stage": "formal", "detail": f"unknown formal run {run_id}"}
+    if root is not None:
+        reject_symlinks(_output_path(contract_path, contract.build.dir, root))
     out = out_dir or default_out(contract_path)
     result = run_formal(contract, contract_path.resolve(), run, out)
     return {
@@ -284,11 +300,13 @@ def formal_payload(contract_path: Path, run_id: str, out_dir: Path | None) -> Js
     }
 
 
-def lint_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def lint_payload(contract_path: Path, out_dir: Path | None, *, root: Path | None = None) -> Json:
     try:
         contract = load_contract(contract_path)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "lint", "detail": str(exc)}
+    if root is not None:
+        reject_symlinks(_output_path(contract_path, contract.build.dir, root))
     out = out_dir or default_out(contract_path)
     run = flow.lint(contract, contract_path.resolve(), out)
     return {
@@ -301,13 +319,17 @@ def lint_payload(contract_path: Path, out_dir: Path | None) -> Json:
     }
 
 
-def build_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def build_payload(contract_path: Path, out_dir: Path | None, *, root: Path | None = None) -> Json:
     """Synthesis, place and route and packing, without simulation or formal."""
     try:
         contract, profile = _load(contract_path)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "build", "detail": str(exc)}
+    if root is not None:
+        reject_symlinks(_output_path(contract_path, contract.build.dir, root))
     out = out_dir or default_out(contract_path)
+    if root is not None:
+        _output_path(contract_path, contract.build.bitstream, root)
     out.mkdir(parents=True, exist_ok=True)
     checks: list[Check] = implementation_checks(contract, contract_path.resolve(), profile, out)
     ok = all(c.status != "fail" for c in checks)
@@ -371,6 +393,7 @@ def request_payload(
     failing_checks: list[str],
     extra_inputs: list[str] | None = None,
     decision_refs: list[str] | None = None,
+    root: Path | None = None,
 ) -> Json:
     try:
         contract = load_contract(contract_path)
@@ -386,35 +409,41 @@ def request_payload(
             failing_checks=failing_checks,
             extra_inputs=extra_inputs,
             decision_refs=decision_refs,
+            root=root,
         )
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "request", "detail": str(exc)}
     return {"verdict": PASS, "stage": "request", "id": request.id, "written": [str(path)]}
 
 
-def sim_request_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def sim_request_payload(
+    contract_path: Path, out_dir: Path | None, *, root: Path | None = None
+) -> Json:
     """Write the simulation-agent thermal brief and request for the FPGA package."""
     try:
         contract = load_contract(contract_path)
         if contract.thermal is None:
             raise ValueError("contract has no thermal section")
-        root = workspace_root()
+        root = root or workspace_root()
         out = workspace_path(out_dir or default_out(contract_path), root=root)
+        reject_symlinks(out)
         return write_sim_request(contract, out, root=root)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "sim-request", "detail": str(exc)}
 
 
-def sim_check_payload(contract_path: Path) -> Json:
+def sim_check_payload(contract_path: Path, *, root: Path | None = None) -> Json:
     """Read simulation-agent's hash-bound thermal answer (pass, fail or unknown)."""
     try:
         contract = load_contract(contract_path)
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "sim-check", "detail": str(exc)}
-    return thermal_check(contract, contract_path, workspace_root())
+    return thermal_check(contract, contract_path, root or workspace_root())
 
 
-def production_payload(contract_path: Path, out_dir: Path | None) -> Json:
+def production_payload(
+    contract_path: Path, out_dir: Path | None, *, root: Path | None = None
+) -> Json:
     """Write ``<name>.fpga-production.json`` for production-engineering-agent."""
     try:
         contract, profile = _load(contract_path)
@@ -424,7 +453,7 @@ def production_payload(contract_path: Path, out_dir: Path | None) -> Json:
         return {"verdict": FAIL, "stage": "production", "detail": str(exc)}
     path = out / f"{contract.name}.fpga-production.json"
     write_text(path, artifact.model_dump_json(indent=2) + "\n")
-    refused = _envelope_v3(path, [contract_path], "production")
+    refused = _envelope_v3(path, [contract_path], "production", root)
     if refused is not None:
         return refused
     return {
@@ -436,7 +465,9 @@ def production_payload(contract_path: Path, out_dir: Path | None) -> Json:
     }
 
 
-def render_payload(contract_path: Path, out_dir: Path | None, view: str) -> Json:
+def render_payload(
+    contract_path: Path, out_dir: Path | None, view: str, *, root: Path | None = None
+) -> Json:
     """Re-render the report images from existing artifacts without rerunning tools."""
     try:
         contract, profile = _load(contract_path)
@@ -447,11 +478,14 @@ def render_payload(contract_path: Path, out_dir: Path | None, view: str) -> Json
     from .render import render_view_pngs
 
     try:
+        build_dir = _output_path(contract_path, contract.build.dir, root)
+        if root is not None:
+            reject_symlinks(build_dir)
         rendered, skipped = render_view_pngs(
             contract,
             profile,
             out,
-            build_dir=resolve(contract_path.resolve(), contract.build.dir),
+            build_dir=build_dir,
             views=views,
         )
     except Exception as exc:
