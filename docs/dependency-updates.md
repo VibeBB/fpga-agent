@@ -1,5 +1,43 @@
 # Dependency update review
 
+## 2026-12-06 tooling update
+
+- [Ubuntu 26.04](https://hub.docker.com/_/ubuntu): refresh the Resolute
+  LTS image from the October 24 base to the November 23 base. Keep the
+  supported LTS release and its package baseline; the official 27.04 tag
+  is the `devel` image, not a stable release.
+
+- [OSS CAD Suite 2026-12-06](https://github.com/YosysHQ/oss-cad-suite-build/releases/tag/2026-12-06):
+  adopt the latest Linux x64 bundle with its published digest. The six daily
+  releases since 2026-11-30 have no release notes and the build-repository tag
+  comparison contains no commits. Keep existing tool flags and test the bundle
+  in the tools-image E2E gates; no change to the scan exceptions.
+
+- [uv 0.13.11](https://github.com/astral-sh/uv/releases/tag/0.13.11),
+  [0.13.12](https://github.com/astral-sh/uv/releases/tag/0.13.12), and
+  [0.13.13](https://github.com/astral-sh/uv/releases/tag/0.13.13): adopt
+  credential selection/redaction, archive extraction, and resolver fixes
+  through the existing required version. Keep preview indexes and lockfile
+  features disabled; no package-index migration or Pyodide build is needed.
+  The managed Python refresh does not change the selected Python minor.
+- [Harden-Runner v2.24.0](https://github.com/step-security/harden-runner/releases/tag/v2.24.0):
+  adopt the network attribution, DNS, and cache-mode fixes without changing
+  network policy or enabling the enterprise Secure Registry.
+- [setup-uv v10.4.1](https://github.com/astral-sh/setup-uv/releases/tag/v10.4.1)
+  and [v10.4.2](https://github.com/astral-sh/setup-uv/releases/tag/v10.4.2):
+  adopt the checksum refresh and version-manifest mirror fix. Keep the current
+  mirror policy and resolve the version from the project pin where configured.
+
+- [Trivy 0.77.0](https://github.com/aquasecurity/trivy/compare/v0.76.2...v0.77.0):
+  adopt containerd image export, Node lockfile parsing, and secret detection
+  fixes through the binary update. Keep existing scanners, severities, and
+  exception handling; the new crypto scanner is not enabled.
+- [OpenHands SDK and tools 1.66.0](https://github.com/OpenHands/software-agent-sdk/releases/tag/v1.66.0):
+  adopt the pause and condensation fixes for SDK conversations, URL-safe
+  Fernet derivation, and fail-closed settings reads in server builds. Existing
+  encrypted tokens retain the same key bytes. Keep the configured models and
+  gateway metadata behavior; this update does not deploy the remote server.
+
 Run the report locally with:
 
 ```bash
