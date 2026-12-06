@@ -218,7 +218,9 @@ def test_vhdl_package_must_be_a_source(vhdl: Path) -> None:
 
 def test_mcp_regmap_export(verilog: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENHANDS_PROJECT_DIR", str(verilog.parents[2]))
-    payload = mcp_server.dispatch("fpga_regmap_export", {"contract_path": str(verilog)})
+    payload = mcp_server.dispatch(
+        "fpga_regmap_export", {"workspace": str(verilog.parents[2]), "contract_path": str(verilog)}
+    )
     assert payload["verdict"] == "pass"
     assert load_contract(verilog).registers is not None
 

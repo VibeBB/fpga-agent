@@ -65,6 +65,19 @@ def test_constraint_projection(
         assert needle in text
 
 
+def test_constraints_follow_contract_symlink(ulx3s: Path, tmp_path: Path) -> None:
+    directory = tmp_path / "links"
+    directory.mkdir()
+    link = directory / "contract.json"
+    link.symlink_to(ulx3s)
+    relative = load_contract(ulx3s).build.constraints
+    output = ulx3s.parent / relative
+    output.unlink(missing_ok=True)
+    assert service.constraints_payload(link)["verdict"] == "pass"
+    assert output.is_file()
+    assert not (directory / relative).exists()
+
+
 def test_stale_constraints_fail(ulx3s: Path) -> None:
     value = read_json(ulx3s)
     value["pins"][1]["package_pin"] = "C2"
