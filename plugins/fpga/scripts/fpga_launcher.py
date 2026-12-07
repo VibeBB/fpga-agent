@@ -127,6 +127,11 @@ def _candidates(plugin_root: Path) -> list[Path]:
     return candidates
 
 
+def _checkout_layout(plugin_root: Path) -> bool:
+    repo_root = plugin_root.parents[1]
+    return (repo_root / ".git").exists() and (repo_root / "docker/fpga-tools.Dockerfile").is_file()
+
+
 def resolve_source(plugin_root: Path) -> Path | None:
     for candidate in _candidates(plugin_root):
         try:
@@ -173,9 +178,7 @@ def image_pin(plugin_root: Path, *, require_cache: bool = False) -> ImagePin | N
         return {"ref": explicit, "image": None, "digest": None, "attestation": None}
     plugin_json = plugin_root / ".plugin/plugin.json"
     repo_root = plugin_root.parent.parent
-    development = (repo_root / ".git").exists() and (
-        repo_root / "docker/fpga-tools.Dockerfile"
-    ).is_file()
+    development = _checkout_layout(plugin_root)
     if plugin_json.is_file() and not running_inside_tools_image():
         image = (
             fpga_release_image.resolve_checkout(plugin_json, repo_root, require_cache=require_cache)
@@ -470,6 +473,7 @@ def _warn_or_die(message: str, argv: list[str]) -> int:
 
 def _serve_mcp() -> int:
     plugin_root = Path(__file__).resolve().parents[1]
+    source = resolve_source(plugin_root) if _checkout_layout(plugin_root) else None
 
     def command(workspace: Path | None) -> list[str]:
         docker = shutil.which("docker")
@@ -482,7 +486,7 @@ def _serve_mcp() -> int:
         _ensure_image(pin, pull=True, override=bool(os.environ.get("FPGA_TOOLS_IMAGE")))
         return docker_argv(
             image,
-            None,
+            None if pin.get("release_verified") else source,
             ["python", *workspace_broker.worker_args(_MODULES["mcp_server"])],
             broker=True,
             workspace_path=workspace,
