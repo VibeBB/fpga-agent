@@ -76,7 +76,7 @@ def _main_module(
 
     monkeypatch.setattr(launcher, "image_pin", fake_pin)
 
-    def fake_source(_root: Path) -> Path:
+    def fake_source(_root: Path, *, prefer_checkout: bool = False) -> Path:
         return Path("/src")
 
     monkeypatch.setattr(launcher, "resolve_source", fake_source)
