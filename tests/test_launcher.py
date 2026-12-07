@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import importlib.util
+import io
+import json
 import subprocess
 from pathlib import Path
 from types import ModuleType
@@ -92,11 +94,26 @@ def _main_module(
 
 
 def test_launcher_fails_closed_without_image(monkeypatch: pytest.MonkeyPatch) -> None:
-    for argv in (["gates", "x.fpga.json"], ["doctor"], ["mcp_server"]):
+    for argv in (["gates", "x.fpga.json"], ["doctor"]):
         launcher, exec_calls = _main_module(monkeypatch, argv)
         monkeypatch.setattr(launcher.shutil, "which", _docker_which)
         assert launcher.main() == 1
         assert exec_calls == []
+
+
+def test_mcp_listing_fails_closed_without_image(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    launcher, exec_calls = _main_module(monkeypatch, ["mcp_server"])
+    monkeypatch.setattr(launcher.shutil, "which", _docker_which)
+    request = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    monkeypatch.setattr(launcher.sys, "stdin", io.StringIO(json.dumps(request) + "\n"))
+    run = Mock()
+    monkeypatch.setattr(launcher.workspace_broker, "run_worker", run)
+    assert launcher.main() == 0
+    assert json.loads(capsys.readouterr().out)["error"]["message"] == "no tools image is pinned"
+    assert exec_calls == []
+    run.assert_not_called()
 
 
 def test_launcher_fail_closed_warn_exits_zero(monkeypatch: pytest.MonkeyPatch) -> None:

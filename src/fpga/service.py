@@ -533,7 +533,7 @@ def ux_respond_payload(workspace: Path | None, payload: dict[str, object]) -> Js
     return cast(Json, result)
 
 
-def profile_payload(profile_id: str | None) -> Json:
+def profile_payload(profile_id: str | None, *, summary: bool = False) -> Json:
     if profile_id is None:
         return {"verdict": PASS, "stage": "profile", "bundled": bundled_ids()}
     try:
@@ -541,5 +541,8 @@ def profile_payload(profile_id: str | None) -> Json:
     except (OSError, ValueError, ValidationError) as exc:
         return {"verdict": FAIL, "stage": "profile", "detail": str(exc)}
     payload: Json = json.loads(profile.model_dump_json())
+    if summary:
+        payload.pop("pins")
+        payload["pin_count"] = len(profile.pins)
     payload["verdict"] = PASS
     return payload
