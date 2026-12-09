@@ -149,8 +149,8 @@ TOOLS: dict[str, tuple[str, dict[str, object], bool]] = {
         True,
     ),
     "fpga_profile": (
-        "List bundled device profiles, or show one (package pins, resources)",
-        _schema({"profile": {"type": "string"}}, []),
+        "List bundled device profiles or summarize one; full includes package pins",
+        _schema({"profile": {"type": "string"}, "full": {"type": "boolean"}}, []),
         True,
     ),
     "fpga_record_decision": (
@@ -449,7 +449,9 @@ def dispatch(name: str, arguments: dict[str, object]) -> service.Json:
         "fpga_sim_thermal_check": lambda: service.sim_check_payload(
             _contract(arguments, root), root=root
         ),
-        "fpga_profile": lambda: service.profile_payload(_opt_str(arguments, "profile")),
+        "fpga_profile": lambda: service.profile_payload(
+            _opt_str(arguments, "profile"), summary=arguments.get("full") is not True
+        ),
         "fpga_render": lambda: service.render_payload(
             _contract(arguments, root),
             output_dir(),

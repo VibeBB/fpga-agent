@@ -8,7 +8,7 @@ from typing import Any
 import mcp.types
 import pytest
 
-from fpga import mcp_server, service
+from fpga import cli, mcp_server, service
 
 
 def _call_result(name: str, arguments: dict[str, object]) -> mcp.types.CallToolResult:
@@ -26,6 +26,19 @@ def _payload(result: mcp.types.CallToolResult) -> dict[str, Any]:
     assert result.content
     assert isinstance(result.content[0], mcp.types.TextContent)
     return json.loads(result.content[0].text)
+
+
+def test_profile_summary_and_full_profile(capsys: pytest.CaptureFixture[str]) -> None:
+    arguments: dict[str, object] = {"profile": "ice40-up5k-sg48"}
+    summary = _payload(_call_result("fpga_profile", arguments))
+    full = _payload(_call_result("fpga_profile", {**arguments, "full": True}))
+    assert summary["verdict"] == full["verdict"] == "pass"
+    assert "pins" not in summary
+    assert summary["pin_count"] == len(full["pins"])
+    assert cli.main(["profile", "ice40-up5k-sg48", "--summary"]) == 0
+    assert json.loads(capsys.readouterr().out) == summary
+    assert cli.main(["profile", "ice40-up5k-sg48"]) == 0
+    assert json.loads(capsys.readouterr().out) == full
 
 
 def test_unknown_tool_returns_transport_error() -> None:

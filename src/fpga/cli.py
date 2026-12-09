@@ -89,7 +89,9 @@ def _parser() -> argparse.ArgumentParser:
     sim_request.add_argument("contract", type=Path)
     sim_request.add_argument("--out", type=Path)
     sub.add_parser("sim-check").add_argument("contract", type=Path)
-    sub.add_parser("profile").add_argument("id", nargs="?")
+    profile = sub.add_parser("profile")
+    profile.add_argument("id", nargs="?")
+    profile.add_argument("--summary", action="store_true", help="omit detailed pins")
     record = sub.add_parser("record", help="append a VibeBB Record Protocol record")
     record.add_argument(
         "kind",
@@ -213,7 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 decision_refs=args.decision_refs,
             )
         )
-    return _emit(service.profile_payload(args.id))
+    return _emit(service.profile_payload(args.id, summary=args.summary))
 
 
 if __name__ == "__main__":
