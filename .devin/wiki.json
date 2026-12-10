@@ -94,7 +94,7 @@
       "purpose": "Parent page for the authoritative contracts, generated projections, provenance envelopes, sister liaison, and record protocols that define the repository's data flow.",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/contract.py`, `docs/contracts.md`, `examples`, `src/fpga/interchange.py`, `src/fpga/records.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/contract.py` — The FPGA contract (``<name>.fpga.json``): the single source of truth. The contract declares the target device, the HDL sources and external libraries (with their licenses), the top-level design, clocks, the pin map (top-level port bit -> package pin ->… | `src/fpga/interchange.py` — Sibling interchange: the circuit connectivity export the FPGA agent consumes and the pin map export the circuit agent consumes back. Both are plain JSON files; no sibling code is imported. electrical-circuit-agent writes one ``<design>.firmware.json``… | `src/fpga/records.py` — Typed writers for the VibeBB Record Protocol (VRP) v2. Every sibling plugin keeps the same append-only logs under ``observations/<plugin>/`` (see ``docs/records-protocol.md``). The rules live in ``_vrp.py``, a byte-identical copy of the stdlib hook module…"
+          "content": "Primary sources: `src/fpga/contract.py`, `docs/contracts.md`, `examples`, `src/fpga/interchange.py`, `src/fpga/records.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "This is a router page, not a duplicate of the child pages. State the central rule that inputs are authoritative and generated artifacts are projections, then direct readers to the exact child for each protocol family."
@@ -102,14 +102,15 @@
         {
           "content": "Use a compact flow diagram or ordered chain if useful: authoritative input -> validation -> deterministic projection/gate -> report/evidence -> sister handoff -> record/reconciliation."
         }
-      ]
+      ],
+      "parent": "Overview"
     },
     {
       "title": "Authoritative Contract Schema",
       "purpose": "Document the FPGA contract schema, design/target selection, HDL sources, clocks/resets, pins, peripherals, library references, verification requirements, and examples.",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/contract.py`, `docs/contracts.md`, `examples`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/contract.py` — The FPGA contract (``<name>.fpga.json``): the single source of truth. The contract declares the target device, the HDL sources and external libraries (with their licenses), the top-level design, clocks, the pin map (top-level port bit -> package pin ->…"
+          "content": "Primary sources: `src/fpga/contract.py`, `docs/contracts.md`, `examples`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "The contract describes design intent and verification inputs. Device profiles are generated from open device databases, not hand-authored truth, and external HDL libraries are pinned checkouts rather than copied vendor blobs."
@@ -125,7 +126,7 @@
       "purpose": "Catalog generated outputs, manifests, reports, provenance sidecars, hash bindings, determinism requirements, and the rule that generated artifacts are regenerated rather than edited.",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/projections.py`, `src/fpga/render.py`, `src/fpga/interchange.py`, `src/fpga/projections.py`, `src/fpga/render.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/projections.py` — Deterministic projections of the contract: the family constraint file (PCF, LPF or CST) and the pin map export. | `src/fpga/render.py` — Deterministic PNG renders of FPGA artifacts, stdlib only. Six views give a vision model something to look at: the package pin map, utilization against budgets, timing against requirements, the placed floorplan, simulation waveforms (VCD) and the gate report… | `src/fpga/interchange.py` — Sibling interchange: the circuit connectivity export the FPGA agent consumes and the pin map export the circuit agent consumes back. Both are plain JSON files; no sibling code is imported. electrical-circuit-agent writes one ``<design>.firmware.json``…"
+          "content": "Primary sources: `src/fpga/projections.py`, `src/fpga/render.py`, `src/fpga/interchange.py`, `src/fpga/projections.py`, `src/fpga/render.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "Be precise about artifact classes: byte-deterministic projections, verdict reports, image/render outputs, and append-only evidence are not interchangeable. A hash or manifest proves identity and freshness, not correctness by itself."
@@ -141,7 +142,7 @@
       "purpose": "Document imports, exports, interchange envelopes, SLP v2 request/response lifecycle, response reconciliation, ownership rules, and the prohibition on importing sister Python packages.",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/interchange.py`, `src/fpga/liaison.py`, `src/fpga/requests.py`, `src/fpga/_envelope.py`, `docs/sister-cooperation.md`, `src/fpga/interchange.py`, `src/fpga/sim_thermal.py`, `docs/sister-cooperation.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/interchange.py` — Sibling interchange: the circuit connectivity export the FPGA agent consumes and the pin map export the circuit agent consumes back. Both are plain JSON files; no sibling code is imported. electrical-circuit-agent writes one ``<design>.firmware.json``… | `src/fpga/liaison.py` — SLP v2 liaison: the FPGA side of UX-creator's request protocol. UX-creator drops ``liaison/<id>.ux-request.json`` files in the workspace; the FPGA agent answers with ``liaison/<id>.ux-response.json``. These are strict local mirrors of the UX producer's schema… | `src/fpga/requests.py` — Change requests from the FPGA agent to a sibling (``*.fpga-request.json``). The FPGA agent never edits a sibling's inputs. When the pin map needs a circuit change (a different ball, a pull resistor, a level shifter, a clock source) or a firmware-side change,…"
+          "content": "Primary sources: `src/fpga/interchange.py`, `src/fpga/liaison.py`, `src/fpga/requests.py`, `src/fpga/_envelope.py`, `docs/sister-cooperation.md`, `src/fpga/interchange.py`, `src/fpga/sim_thermal.py`, `docs/sister-cooperation.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "Distinguish transport validation from semantic completion. `answered` means a response exists and parses; `done` or equivalent completion requires the responder's declared status, passing gate evidence, artifact hashes, and reconciliation. Also distinguish change requests from direct edits: sisters never edit each other's authoritative inputs."
@@ -157,7 +158,7 @@
       "purpose": "Explain VRP v2 decisions, impressions, vision reviews, read receipts, reconciles, hash chaining/deduplication, blind-review isolation, and why advisory records never override deterministic gates.",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/records.py`, `src/fpga/_vrp.py`, `docs/records-and-vision.md`, `docs/records-and-vision.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/records.py` — Typed writers for the VibeBB Record Protocol (VRP) v2. Every sibling plugin keeps the same append-only logs under ``observations/<plugin>/`` (see ``docs/records-protocol.md``). The rules live in ``_vrp.py``, a byte-identical copy of the stdlib hook module… | `src/fpga/_vrp.py` — VibeBB Record Protocol (VRP) v2 — stdlib rules shared by every plugin. Append-only JSONL logs live under ``<records_dir>`` (from the plugin's ``hooks/records-policy.json``, normally ``observations/<plugin>``): * ``decisions.jsonl`` — design decisions with…"
+          "content": "Primary sources: `src/fpga/records.py`, `src/fpga/_vrp.py`, `docs/records-and-vision.md`, `docs/records-and-vision.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "Records are evidence and audit history, not verdict authority. Vision observations must be bound to a concrete artifact and hash where required; blind reviewers must not read earlier impressions. Missing records create record debt or review gaps but do not magically invalidate a deterministic artifact unless the repository's hook/gate says so."
@@ -181,36 +182,24 @@
         {
           "content": "Use the child pages rather than embedding every module. Highlight where standard-library-only code is required and where pydantic/mcp or external subprocesses are allowed."
         }
-      ]
-    },
-    {
-      "title": "CLI and Doctor Surface",
-      "purpose": "Document command-line entry points, doctor/environment probes, JSON output conventions, exit/failure behavior, workspace path validation, and how plugin commands reach the CLI.",
-      "page_notes": [
-        {
-          "content": "Primary sources: `src/fpga/cli.py`, `src/fpga/doctor.py`, `src/fpga/service.py`, `src/fpga/__main__.py`, `src/fpga/workspace.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/cli.py` — fpga command line interface. Subcommands: doctor probe the toolchain validate validate a <name>.fpga.json contract against its device profile check static gates (contract, provenance, pins, constraints, netlist match) gates every gate: static + lint,… | `src/fpga/doctor.py` — Probe the FPGA toolchain (JSON verdict). Required tools are the open-source flow the gates run. Vendor tools are probed only to report their presence: they are proprietary, never bundled, and no gate depends on them. | `src/fpga/service.py` — Entry points shared by the CLI and the MCP server. Each returns a JSON payload with a fail-closed ``verdict``."
-        },
-        {
-          "content": "A doctor probe reports capability or environment health; it does not authorize skipping a required gate. CLI JSON output is machine-facing evidence, so document exact subcommands and failure semantics rather than paraphrasing help text."
-        },
-        {
-          "content": "Connect each important CLI command to the slash command or launcher path that invokes it. State which commands are local diagnostics, which mutate the workspace, and which only read or validate evidence."
-        }
       ],
-      "parent": "Core Engine and Domain Logic"
+      "parent": "Overview"
     },
     {
-      "title": "MCP Server and Tool Boundary",
-      "purpose": "Document the MCP server or equivalent tool surface, schemas, tool arguments, stdio/runtime boundary, workspace access, and what authority the transport does not have.",
+      "title": "CLI, MCP, and Doctor Surface",
+      "purpose": "Document command-line entry points, doctor/environment probes, MCP or script tool surfaces, JSON output conventions, exit/failure behavior, workspace path validation, and how plugin commands reach deterministic execution.",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/mcp_server.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/mcp_server.py` — Expose the fpga entry points over a stdio MCP transport. Every tool returns the same JSON payload as the CLI; the transport never judges the design itself. Board programming is deliberately not exposed."
+          "content": "Primary sources: `src/fpga/cli.py`, `src/fpga/doctor.py`, `src/fpga/service.py`, `src/fpga/__main__.py`, `src/fpga/workspace.py`, `src/fpga/mcp_server.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "The MCP layer exposes deterministic entry points over stdio; it does not become a second judgement engine. Tool arguments are validated, outputs mirror CLI verdicts, and missing evidence remains unknown/fail-closed rather than being reinterpreted by the transport."
+          "content": "A doctor probe reports capability or environment health; it does not authorize skipping a required gate. CLI and MCP outputs are machine-facing evidence, so document exact commands, schemas, workspace confinement, and failure semantics rather than paraphrasing help text.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Explain the relationship between MCP tools, CLI subcommands, launcher execution, and hooks. If no MCP server exists, say so explicitly and document the actual CLI/script tool boundary instead of inventing one."
+          "content": "Explain how slash commands, launchers, CLI subcommands, MCP tools or scripts, and hooks connect. If this plugin has no separate MCP server, state that explicitly instead of inventing one.",
+          "author": "VibeBB maintainers"
         }
       ],
       "parent": "Core Engine and Domain Logic"
@@ -220,7 +209,7 @@
       "purpose": "Explain deterministic gate checks, report schemas, pass/fail/unknown semantics, negative tests, stale-input detection, evidence limits, and the exact boundaries of what a passing report proves.",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/gates.py`, `tests`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/gates.py` — Deterministic FPGA gates. Unknown evidence fails; nothing passes on an agent's word. Static gates (no toolchain): ``fpga.contract``, ``fpga.provenance``, ``fpga.pins``, ``fpga.constraints``, ``fpga.netlist_match``. Toolchain gates: ``fpga.lint``,…"
+          "content": "Primary sources: `src/fpga/gates.py`, `tests`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "FPGA gates fail closed when tools, logs, or parseable evidence are missing. Simulation/formal/timing/bitstream reports each prove a different lane. A bitstream report does not prove the design was programmed or validated on hardware."
@@ -232,68 +221,99 @@
       "parent": "Core Engine and Domain Logic"
     },
     {
-      "title": "Authoring and Analysis Pipeline",
-      "purpose": "Explain contract intake, device profile lookup, HDL/external library resolution, register map and pin constraint generation, verification flow preparation, and sibling interchange inputs.",
+      "title": "FPGA Contracts, Device Profiles, and Pin Constraints",
+      "purpose": "Document FPGA contract structure, target device profiles, top-level design declarations, pin constraints, examples, and validation boundaries.",
+      "parent": "Core Engine and Domain Logic",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/contract.py`, `docs/contracts.md`, `examples`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/contract.py` — The FPGA contract (``<name>.fpga.json``): the single source of truth. The contract declares the target device, the HDL sources and external libraries (with their licenses), the top-level design, clocks, the pin map (top-level port bit -> package pin ->…"
+          "content": "Primary sources: `src/fpga/contract.py`, `src/fpga/devices.py`, `src/fpga/projections.py`, `docs/contracts.md`, `examples/blinky-tangnano20k`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "External HDL is referenced from pinned third-party checkouts with license awareness; it is never copied into the tree or imported as GPL Python code. Device profiles are regenerated by scripts rather than edited by hand."
+          "content": "Explain how device selection, HDL sources, clocks, ports, and pin mappings become authoritative constraints for downstream FPGA flows.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Describe the pipeline in input-to-output order and name the data objects passed between stages. Separate deterministic transformation from advisory agent judgment and make clear which steps are subprocesses or external tools."
+          "content": "A contract-valid pinmap is not proof of electrical suitability, timing closure, or hardware operation. Device-specific limitations and external board evidence remain separate.",
+          "author": "VibeBB maintainers"
         }
-      ],
-      "parent": "Core Engine and Domain Logic"
+      ]
     },
     {
-      "title": "Export, Render, and Projection Pipeline",
-      "purpose": "Document generated pin constraint files, register maps, simulation/formal logs, bitstream/build reports, thermal/power handoffs, projections, reports, and provenance.",
+      "title": "HDL Flows, External Libraries, and Tool Orchestration",
+      "purpose": "Document HDL ingestion, external library handling, license boundaries, synthesis/place-and-route flow orchestration, tool runners, and deterministic artifacts.",
+      "parent": "Core Engine and Domain Logic",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/projections.py`, `src/fpga/render.py`, `src/fpga/regmap.py`, `src/fpga/render.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/projections.py` — Deterministic projections of the contract: the family constraint file (PCF, LPF or CST) and the pin map export. | `src/fpga/render.py` — Deterministic PNG renders of FPGA artifacts, stdlib only. Six views give a vision model something to look at: the package pin map, utilization against budgets, timing against requirements, the placed floorplan, simulation waveforms (VCD) and the gate report… | `src/fpga/regmap.py` — Register map projections: the ``fpga_regmap`` export for firmware-agent and the HDL constants file the RTL uses, both from ``contract.registers``. The ``fpga.regmap`` gate fails when the HDL constants file is missing, stale, or not used by any design source,…"
+          "content": "Primary sources: `src/fpga/hdl.py`, `src/fpga/libraries.py`, `src/fpga/flow.py`, `src/fpga/toolrun.py`, `docs/architecture.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Constraint files, logs, bitstream reports, and thermal handoffs are generated evidence. Do not hand-edit them; regenerate from the contract and tool flow."
+          "content": "Describe how HDL and external dependencies are assembled into tool runs, which tools are subprocesses, and how outputs are captured deterministically.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Cross-link the visual/advisory review path: renders are evidence for review, not gate authority unless a deterministic lint/check reads them. Note deterministic byte stability, image provenance, and any external renderer subprocess requirements."
+          "content": "Never imply that a tool invocation succeeded when output is missing or unparsable. External HDL reuse also carries license and provenance obligations independent of build success.",
+          "author": "VibeBB maintainers"
         }
-      ],
-      "parent": "Core Engine and Domain Logic"
+      ]
     },
     {
-      "title": "HDL Flows and Verification Gates",
-      "purpose": "Document simulation, formal verification, synthesis/place-and-route, timing, coverage, bitstream/report parsing, OSS CAD Suite/NVC tool lanes, and fail-closed log interpretation.",
+      "title": "Simulation, Coverage, and Formal Verification",
+      "purpose": "Document HDL simulation, coverage collection, formal verification, counterexample evidence, and the difference between these verification lanes.",
+      "parent": "Core Engine and Domain Logic",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/flow.py`, `src/fpga/sim.py`, `src/fpga/formal.py`, `src/fpga/coverage.py`, `src/fpga/gates.py`, `src/fpga/toolrun.py`, `src/fpga/hdl.py`, `plugins/fpga/skills/fpga-verification`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/flow.py` — Implementation flow on the open-source toolchain. lint (NVC or Verilator) -> synthesis (Yosys, ghdl-yosys-plugin for VHDL) -> place and route (nextpnr) -> bitstream (icepack / ecppack / gowin_pack). Every step is a subprocess; nothing passes unless the tool… | `src/fpga/sim.py` — RTL simulation runs: NVC for VHDL, Icarus Verilog for Verilog/SV. A run passes when the simulator exits 0 before the timeout, prints every ``expect`` line in order (substring match per line) and no ``forbid`` line. Assertion failures of severity… | `src/fpga/formal.py` — Formal verification with SymbiYosys. The ``.sby`` script is generated from the contract so the proof always reads the same sources as synthesis. VHDL designs go through the ghdl-yosys-plugin (PSL ``assert``/``assume``/``cover``); Verilog designs are read with…"
+          "content": "Primary sources: `src/fpga/sim.py`, `src/fpga/coverage.py`, `src/fpga/formal.py`, `src/fpga/gates.py`, `docs/test-coverage.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Each flow has its own evidence and tool prerequisites. Passing simulation does not imply formal proof, timing closure, or hardware correctness; missing tools are failures in gate contexts, not neutral omissions."
+          "content": "Explain which properties each lane can check, how results are parsed into deterministic evidence, and how negative or missing results fail closed.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Cross-link `tests/test_flows.py`, the fpga-tools image, verification skills, and examples. State that tools-marked tests run only when the OSS CAD Suite/NVC lane exists."
+          "content": "Simulation, coverage, and formal results answer different questions. None alone proves timing closure, hardware programming, or correct operation on a physical board.",
+          "author": "VibeBB maintainers"
         }
-      ],
-      "parent": "Core Engine and Domain Logic"
+      ]
     },
     {
-      "title": "Device Profiles, External HDL, and Programming Boundary",
-      "purpose": "Document generated device databases, pin/constraint formats, external HDL library resolution such as Colibri, CPU-core libraries, register maps, thermal simulation handoff, and host-only human-confirmed programming.",
+      "title": "Register Maps, Thermal/Timing Evidence, and Reports",
+      "purpose": "Document register-map generation, thermal simulation inputs, timing/build reports, render projections, and evidence packaging.",
+      "parent": "Core Engine and Domain Logic",
       "page_notes": [
         {
-          "content": "Primary sources: `src/fpga/devices.py`, `src/fpga/devices`, `src/fpga/libraries.py`, `src/fpga/regmap.py`, `src/fpga/program.py`, `src/fpga/sim_thermal.py`, `scripts/extract_device_profiles.py`, `scripts/fetch_hdl_libraries.py`, `plugins/fpga/skills/fpga-device-pins`, `plugins/fpga/skills/fpga-external-libraries`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `src/fpga/devices.py` — Device profiles (``fpga_device``): package pins and resource classes. Bundled profiles are generated by ``scripts/extract_device_profiles.py`` from the open device databases in the pinned OSS CAD Suite. A project can add its own ``<id>.fpga-device.json`` next… | `src/fpga/libraries.py` — External HDL library file resolution. A contract library declares files explicitly (``files``) and/or names design units (``components``): VHDL entities/packages or Verilog/SV modules. Components are resolved by scanning the checkout at ``root``: - every… | `src/fpga/regmap.py` — Register map projections: the ``fpga_regmap`` export for firmware-agent and the HDL constants file the RTL uses, both from ``contract.registers``. The ``fpga.regmap`` gate fails when the HDL constants file is missing, stale, or not used by any design source,…"
+          "content": "Primary sources: `src/fpga/regmap.py`, `src/fpga/sim_thermal.py`, `src/fpga/render.py`, `src/fpga/records.py`, `docs/operations.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Programming hardware is deliberately outside agent automation: host-only, human-confirmed, and denied to agents. Device profiles are generated data; external libraries remain pinned external checkouts with their licenses."
+          "content": "Catalog generated technical reports and projections, explaining their source inputs, hash bindings, and intended consumers.",
+          "author": "VibeBB maintainers"
         },
         {
-          "content": "Connect to ADRs on external libraries, CPU cores, host-only programming, coverage, and interchange. Explain how circuit/FPGA pinmap artifacts are imported without editing sister inputs."
+          "content": "A rendered report or register map is a projection of exact inputs. It is not proof that software can use the map or that the FPGA operates correctly in-system.",
+          "author": "VibeBB maintainers"
         }
-      ],
-      "parent": "Core Engine and Domain Logic"
+      ]
+    },
+    {
+      "title": "Programming Boundary, Hardware Artifacts, and Provenance",
+      "purpose": "Document programming-related artifacts, hardware boundaries, generated bitstream/provenance handling, and what the agent does not claim about physical devices.",
+      "parent": "Core Engine and Domain Logic",
+      "page_notes": [
+        {
+          "content": "Primary sources: `src/fpga/program.py`, `src/fpga/projections.py`, `src/fpga/interchange.py`, `docs/workflow.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone.",
+          "author": "VibeBB maintainers"
+        },
+        {
+          "content": "Explain which hardware-facing artifacts are produced, how provenance is recorded, and where responsibility for physical programming or measurement remains outside the agent.",
+          "author": "VibeBB maintainers"
+        },
+        {
+          "content": "Do not describe bitstream generation as device programming or physical verification. Hardware programming and lab evidence require explicit external confirmation.",
+          "author": "VibeBB maintainers"
+        }
+      ]
     },
     {
       "title": "OpenHands and AgentCanvas Plugin",
@@ -308,7 +328,8 @@
         {
           "content": "Use the child pages for each asset class. Mention installation modes and versioned release verification only at the boundary level."
         }
-      ]
+      ],
+      "parent": "Overview"
     },
     {
       "title": "Agents and Delegation",
@@ -363,7 +384,7 @@
       "purpose": "Document lifecycle hooks by event and effect: session start, intake, pre-tool rails, generated-artifact protection, vision/image records, stop status, record debt, and shared versus repo-specific hooks.",
       "page_notes": [
         {
-          "content": "Primary sources: `plugins/fpga/hooks/hooks.json`, `plugins/fpga/hooks/records-policy.json`, `plugins/fpga/hooks/scripts/_provenance.py`, `plugins/fpga/hooks/scripts/_records.py`, `plugins/fpga/hooks/scripts/blind_guard.py`, `plugins/fpga/hooks/scripts/deny_programming.py`, `plugins/fpga/hooks/scripts/ensure_agent_profiles.py`, `plugins/fpga/hooks/scripts/ensure_llm_profiles.py`, `plugins/fpga/hooks/scripts/intake_attachments.py`, `plugins/fpga/hooks/scripts/protect_generated.py`, `plugins/fpga/hooks/scripts/record_image_observation.py`, `plugins/fpga/hooks/scripts/record_vision_tool_event.py`, `plugins/fpga/hooks/scripts/report_fpga_status.py`, `plugins/fpga/hooks/scripts/require_records.py`, `plugins/fpga/hooks/scripts/safety_rail.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `plugins/fpga/hooks/scripts/_provenance.py` — Shared helpers for provenance binding in JSONL observation hooks. | `plugins/fpga/hooks/scripts/_records.py` — Canonical stdlib VRP v2 rules for append-only JSONL record logs, validation, hashing, and deduplication. | `plugins/fpga/hooks/scripts/blind_guard.py` — Keeps a blind reviewer isolated by denying reads of earlier reviews and impressions; the guarding hook is declared only by the blind-review agent."
+          "content": "Primary sources: `plugins/fpga/hooks/hooks.json`, `plugins/fpga/hooks/records-policy.json`, `plugins/fpga/hooks/scripts/_provenance.py`, `plugins/fpga/hooks/scripts/_records.py`, `plugins/fpga/hooks/scripts/blind_guard.py`, `plugins/fpga/hooks/scripts/deny_programming.py`, `plugins/fpga/hooks/scripts/ensure_agent_profiles.py`, `plugins/fpga/hooks/scripts/ensure_llm_profiles.py`, `plugins/fpga/hooks/scripts/intake_attachments.py`, `plugins/fpga/hooks/scripts/protect_generated.py`, `plugins/fpga/hooks/scripts/record_image_observation.py`, `plugins/fpga/hooks/scripts/record_vision_tool_event.py`, `plugins/fpga/hooks/scripts/report_fpga_status.py`, `plugins/fpga/hooks/scripts/require_records.py`, `plugins/fpga/hooks/scripts/safety_rail.py`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "Hooks enforce narrow deterministic rails; they are not a general security analyzer. Shared canonical hooks must stay synchronized across the family, while repo-specific hooks intentionally differ. Hook denial or record enforcement does not replace a domain gate."
@@ -379,7 +400,7 @@
       "purpose": "Explain how plugin commands resolve the package/image, Docker-only or stdlib-only execution, release-image verification, workspace registry/broker behavior, host-mode exceptions, and failure modes.",
       "page_notes": [
         {
-          "content": "Primary sources: `plugins/fpga/scripts/fpga_launcher.py`, `plugins/fpga/scripts/fpga_release_image.py`, `plugins/fpga/scripts/workspace_broker.py`, `plugins/fpga/skills`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `plugins/fpga/scripts/fpga_launcher.py` — Resolve the fpga package and tools image, then exec the entry point. Plugin installs update the assets under plugins/fpga but do not install the ``fpga`` Python package or the embedded toolchain. The launcher runs every entry point inside the pinned… | `plugins/fpga/scripts/fpga_release_image.py` — Resolve and authenticate the tools image for a published FPGA version. | `plugins/fpga/scripts/workspace_broker.py` — AgentCanvas registry validation and local MCP stdio routing."
+          "content": "Primary sources: `plugins/fpga/scripts/fpga_launcher.py`, `plugins/fpga/scripts/fpga_release_image.py`, `plugins/fpga/scripts/workspace_broker.py`, `plugins/fpga/skills`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "The launcher is a boundary, not the product logic. It resolves the correct runtime and fails closed when the pinned image or package cannot be found. Any host mode is explicit developer behavior, never an invisible fallback."
@@ -403,7 +424,8 @@
         {
           "content": "Direct readers to the three child pages: image contents/build, digest/attestation/SBOM, and hardening/vulnerability/license controls."
         }
-      ]
+      ],
+      "parent": "Overview"
     },
     {
       "title": "Tools Image Contents and Build",
@@ -426,7 +448,7 @@
       "purpose": "Explain digest pinning, image-digests.json/tools-image.json ownership, release-image verification, Sigstore/GitHub attestation, package-level SPDX SBOM, and what each artifact proves.",
       "page_notes": [
         {
-          "content": "Primary sources: `docker/image-digests.json`, `scripts/print_locked_image.py`, `scripts/pull_locked_image.py`, `scripts/package_level_sbom.py`, `scripts/validate_release_candidate.py`, `plugins/fpga/scripts/fpga_release_image.py`, `scripts/validate_release_candidate.py`, `scripts/validate_release.sh`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/print_locked_image.py` — Print a digest-pinned image reference from the repository lock. | `scripts/pull_locked_image.py` — Pull a digest-pinned image from the repository lock. | `scripts/validate_release_candidate.py` — Resolve a gated FPGA image candidate for the tagged version."
+          "content": "Primary sources: `docker/image-digests.json`, `scripts/print_locked_image.py`, `scripts/pull_locked_image.py`, `scripts/package_level_sbom.py`, `scripts/validate_release_candidate.py`, `plugins/fpga/scripts/fpga_release_image.py`, `scripts/validate_release_candidate.py`, `scripts/validate_release.sh`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "A digest lock pins identity; attestation proves the published artifact chain; SBOM supports supply-chain review. None of these alone proves functional correctness. Do not describe checked-in development pins as rewritten by normal feature PRs if the publisher owns them."
@@ -442,7 +464,7 @@
       "purpose": "Document Trivy gates, SARIF/code scanning, container hardening audits, license/notice controls, dependency update surveillance, deferrals, and approved exceptions.",
       "page_notes": [
         {
-          "content": "Primary sources: `scripts/trivy_gate_triage.py`, `scripts/check_dependency_updates.py`, `scripts/dependency_update_deferrals.json`, `THIRD_PARTY_NOTICES.md`, `.trivyignore`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/trivy_gate_triage.py` — Triage Trivy image-gate findings for the publish workflows. Reads a Trivy JSON report (from ``trivy image --format json``) and groups HIGH/CRITICAL findings into the handling buckets the family uses: - ``re-resolve``: packages inside the OpenHands SDK… | `scripts/check_dependency_updates.py` — Report dependency updates without modifying repository source files. Surfaces checked: direct/dev PyPI dependencies (compared against the resolved versions in uv.lock), uv.lock transitive drift via `uv lock --upgrade --dry-run`, the uv required-version pin,…"
+          "content": "Primary sources: `scripts/trivy_gate_triage.py`, `scripts/check_dependency_updates.py`, `scripts/dependency_update_deferrals.json`, `THIRD_PARTY_NOTICES.md`, `.trivyignore`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "Vulnerability and license controls are policy gates with explicit waivers or deferrals, not informal judgment. Do not hide known upstream limitations; state whether a finding is fixed, deferred, waived, or not applicable."
@@ -466,14 +488,15 @@
         {
           "content": "Emphasize the difference between local verification, PR CI, locked-image e2e, release verification, and user/physical validation."
         }
-      ]
+      ],
+      "parent": "Overview"
     },
     {
       "title": "Tests, verify_all, and Coverage",
       "purpose": "Document unit/integration tests, verify_all stages/groups/shards, structural coverage ratchets, mutation probes, plugin-load checks, docs checks, negative tests, and how to choose the smallest useful verification.",
       "page_notes": [
         {
-          "content": "Primary sources: `tests`, `scripts/structural_coverage.py`, `scripts/check_plugin_load.py`, `scripts/verify_docs.py`, `scripts/structural_coverage.py`, `scripts/check_plugin_load.py`, `scripts/mutation_probe.py`, `tests`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/structural_coverage.py` — Structural coverage beyond coverage.py: C2, MCC, MC/DC and boundary values. coverage.py measures statement (C0) and branch (C1) coverage. This module adds the criteria it cannot see, measured inside the normal pytest run: * decision coverage including… | `scripts/check_plugin_load.py` — Load plugins/fpga through the OpenHands SDK plugin loader and assert the expected agents, skills, commands, hooks, and manifest version. Exits 0 on success and prints a one-line summary; exits 1 listing every mismatch. Intended for the `plugin-load` CI job. | `scripts/verify_docs.py` — Verify Markdown links and the ADR index."
+          "content": "Primary sources: `tests`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "A skipped test is not evidence. Coverage floors measure structural execution, not product correctness. Plugin-load checks prove asset registration, not a completed domain workflow. Match the verification claim to the exact revision and lane that ran."
@@ -489,7 +512,7 @@
       "purpose": "Document CI workflows, required checks, workflow lint/security, image publishing, release approvals/versioning, post-merge boundaries, maintenance automations, and operational runbooks.",
       "page_notes": [
         {
-          "content": "Primary sources: `.github/workflows/cache-sweep.yml`, `.github/workflows/check-dependency-updates.yml`, `.github/workflows/ci.yml`, `.github/workflows/codeql.yml`, `.github/workflows/container-audit.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/ghcr-tag-retention.yml`, `.github/workflows/locked-image-check.yml`, `.github/workflows/main-ci-failure-issue.yml`, `.github/workflows/mutation.yml`, `.github/workflows/pr-branch-cleanup.yml`, `.github/workflows/publish-fpga-images.yml`, `.github/workflows/release.yml`, `.github/workflows/scorecard.yml`, `.github/workflows/workflow-lint.yml`, `docs/operations.md`, `scripts/validate_release.sh`, `scripts/validate_release_candidate.py`, `automations/README.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone. Key module intent: `scripts/validate_release_candidate.py` — Resolve a gated FPGA image candidate for the tagged version."
+          "content": "Primary sources: `.github/workflows/cache-sweep.yml`, `.github/workflows/check-dependency-updates.yml`, `.github/workflows/ci.yml`, `.github/workflows/codeql.yml`, `.github/workflows/container-audit.yml`, `.github/workflows/dependency-review.yml`, `.github/workflows/ghcr-tag-retention.yml`, `.github/workflows/locked-image-check.yml`, `.github/workflows/main-ci-failure-issue.yml`, `.github/workflows/mutation.yml`, `.github/workflows/pr-branch-cleanup.yml`, `.github/workflows/publish-fpga-images.yml`, `.github/workflows/release.yml`, `.github/workflows/scorecard.yml`, `.github/workflows/workflow-lint.yml`, `docs/operations.md`, `scripts/validate_release.sh`, `scripts/validate_release_candidate.py`, `automations/README.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "Required-check behavior is operational truth: a skipped job may satisfy a check, workflow_dispatch does not necessarily satisfy PR rules, and release/publish steps often have main-only or approval boundaries. Do not claim post-merge or production verification from a PR lane alone."
@@ -505,7 +528,7 @@
       "purpose": "Map worked examples, architecture decision records, research notes, feature evaluations, glossaries, and improvement notes; explain which are normative, historical, or exploratory.",
       "page_notes": [
         {
-          "content": "Primary sources: `examples`, `docs/adr`, `docs/research`, `docs/improvement-notes.md`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
+          "content": "Primary sources: `examples`, `docs/adr`, `docs/research`. Use these files as the factual base before summarizing; do not infer behavior from file names alone."
         },
         {
           "content": "ADRs explain decisions and constraints but are not all equally current; research/evaluation notes may be exploratory or negative results. Examples demonstrate supported flows only for the inputs they actually use. Do not treat roadmap or research text as shipped behavior."
