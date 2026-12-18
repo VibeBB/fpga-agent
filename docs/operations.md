@@ -405,3 +405,38 @@ Deferrals unchanged: Python minor still deferred (3.15 canary only).
   broad transitive upgrade. Repo-specific update: OSS CAD Suite 2026-12-06 -> 2026-12-09; Ubuntu 27.04 deferred.
   Full changelog review:
   [SDK v1.67.0 feature evaluation](research/sdk-v1.67.0-feature-evaluation.md).
+
+- 2026-12-18: Dependency sweep. sdk/tools `==1.67.0` -> `==1.73.1`,
+  uv `==0.13.13` -> `==0.14.0`, pytest-xdist `3.8.0` -> `3.9.0`,
+  ruff `0.17.6` -> `0.17.8`, and codeql-action v4.39.6 -> v4.39.7.
+  Python lockfiles were regenerated with uv 0.14.0, including checker-visible
+  transitive maintenance updates.
+  The dependency checkers now parse uv dry-run update lines from stderr as well
+  as stdout because uv 0.14.0 emits those lines on stderr; this keeps the
+  transitive-drift surface exhaustive.
+  Full shared changelog review:
+  [SDK v1.73.1 feature evaluation](research/sdk-v1.73.1-feature-evaluation.md).
+  Repo-specific update: OSS CAD Suite `2026-12-09` -> `2026-12-17`. The
+  upstream daily release entries publish no changelog and the build repository
+  tag comparison contains no commits, so there is no feature list to adopt;
+  the exact artifact hash was re-verified and tool flags remain unchanged.
+  Compatibility is delegated to the fpga-tools image E2E gates.
+
+2026-12-18 rolling-toolchain deferral: OSS CAD Suite `2026-12-18` was
+published after the `2026-12-17` artifact had been hash-verified and passed
+the fpga-tools E2E gates in this sweep. The zero-day daily refresh is deferred
+only until 2026-12-20 while compatibility evidence is gathered; the deferral is
+recorded in `scripts/dependency_update_deferrals.json` rather than hidden.
+
+2026-12-18 publish-gate follow-up: the refreshed Trivy DB reports
+CVE-2026-97044/97047/97048/97049/97050/97053 in Ubuntu's `/usr/bin/pebble`
+binary (stdlib v1.27.3; fixed upstream in Go 1.27.5). The Ubuntu archive has
+not rebuilt pebble with the fixed toolchain, so the IDs are waived to
+2027-03-18 and re-verified on the next ubuntu:26.04 base-digest bump.
+
+2026-12-18 publish-cache hardening: the tools-image publish build now passes a
+per-run `SECURITY_UPDATE_CACHE_BUSTER` build argument and the Dockerfile uses it
+in the final apt security-refresh layer. This preserves cache reuse for heavy
+toolchain/dependency layers while preventing a stale cached apt layer from
+hiding security fixes that were published after the pinned base digest. Local
+builds keep the deterministic `local` default.

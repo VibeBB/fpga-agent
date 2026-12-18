@@ -1,5 +1,5 @@
-ARG UV_VERSION=0.13.13
-ARG UV_DIGEST=sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af
+ARG UV_VERSION=0.14.0
+ARG UV_DIGEST=sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f
 FROM ghcr.io/astral-sh/uv:${UV_VERSION}@${UV_DIGEST} AS uv
 
 # ubuntu:26.04 (resolute)
@@ -7,9 +7,9 @@ FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG IMAGE_REVISION=unknown
-ARG OSS_CAD_SUITE_RELEASE=2026-12-09
-ARG OSS_CAD_SUITE_ASSET=oss-cad-suite-linux-x64-20261209.tgz
-ARG OSS_CAD_SUITE_SHA256=47d45d058469b7b6b7ca0cdbaa2c9c8ce4f381b3b08271f6b2df91c77ec8b964
+ARG OSS_CAD_SUITE_RELEASE=2026-12-17
+ARG OSS_CAD_SUITE_ASSET=oss-cad-suite-linux-x64-20261217.tgz
+ARG OSS_CAD_SUITE_SHA256=a48b60a2752d74f87cca7369001ab3971df047d15a77b5320ff328db7abd9d0c
 ARG NVC_VERSION=1.23.1
 ARG NVC_ASSET=nvc_1.23.1-1_amd64_ubuntu-26.04.deb
 ARG NVC_SHA256=ea4f2b691788deb71c51ad4b850d6512970dd2b9bb73c1826684752d2f6082d5
@@ -118,6 +118,22 @@ COPY examples/blinky-ulx3s /tmp/smoke
 RUN python -m fpga doctor \
     && python -m fpga gates /tmp/smoke/blinky.fpga.json >/tmp/smoke.json \
     && rm -rf /tmp/smoke /tmp/smoke.json /tmp/fpga-pycache
+
+
+# Refresh apt security fixes after the heavy dependency layers. The publish
+# workflow passes a per-run cache buster so this intentionally cheap layer
+# cannot reuse a stale cached apt archive state.
+ARG SECURITY_UPDATE_CACHE_BUSTER=local
+RUN : "${SECURITY_UPDATE_CACHE_BUSTER}" \
+    && for attempt in 1 2 3 4 5; do \
+        apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update \
+        && apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 upgrade -y --no-install-recommends \
+        && rm -rf /var/lib/apt/lists/* \
+        && break; \
+        [ "$attempt" = 5 ] && exit 1; \
+        echo "::warning::apt security-refresh attempt ${attempt} failed; retrying"; \
+        sleep $((attempt * 30)); \
+    done
 
 # Tighten the login.defs umask to 027 (Lynis AUTH-9328): the image has no
 # interactive users, so files created at runtime stay group-readable only.
