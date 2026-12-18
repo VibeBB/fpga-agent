@@ -1,5 +1,19 @@
 # Dependency update review
 
+## 2026-12-18 update (sdk 1.73.1, uv 0.14.0, codeql-action v4.39.7)
+
+sdk/tools `==1.67.0` -> `==1.73.1`, uv `==0.13.13` -> `==0.14.0`,
+pytest-xdist `3.8.0` -> `3.9.0`, ruff `0.17.6` -> `0.17.8`, and
+codeql-action v4.39.6 -> v4.39.7. Python lockfiles were regenerated with
+uv 0.14.0, including checker-visible transitive maintenance updates. The
+dependency checker now parses uv dry-run update lines from stderr as well as
+stdout because uv 0.14.0 emits those lines on stderr; this keeps the
+transitive-drift surface exhaustive.
+Full shared changelog review:
+[SDK v1.73.1 feature evaluation](research/sdk-v1.73.1-feature-evaluation.md).
+
+Repo-specific update: OSS CAD Suite `2026-12-09` -> `2026-12-17`. Upstream publishes no detailed changelog or build-to-build commit compare; the exact linux-x64 tarball hash was verified. Heavy toolchain E2E remains delegated to the Docker gates.
+
 ## 2026-12-06 tooling update
 
 - [Ubuntu 26.04](https://hub.docker.com/_/ubuntu): refresh the Resolute

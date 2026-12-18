@@ -405,3 +405,19 @@ Deferrals unchanged: Python minor still deferred (3.15 canary only).
   broad transitive upgrade. Repo-specific update: OSS CAD Suite 2026-12-06 -> 2026-12-09; Ubuntu 27.04 deferred.
   Full changelog review:
   [SDK v1.67.0 feature evaluation](research/sdk-v1.67.0-feature-evaluation.md).
+
+- 2026-12-18: Dependency sweep. sdk/tools `==1.67.0` -> `==1.73.1`,
+  uv `==0.13.13` -> `==0.14.0`, pytest-xdist `3.8.0` -> `3.9.0`,
+  ruff `0.17.6` -> `0.17.8`, and codeql-action v4.39.6 -> v4.39.7.
+  Python lockfiles were regenerated with uv 0.14.0, including checker-visible
+  transitive maintenance updates.
+  The dependency checkers now parse uv dry-run update lines from stderr as well
+  as stdout because uv 0.14.0 emits those lines on stderr; this keeps the
+  transitive-drift surface exhaustive.
+  Full shared changelog review:
+  [SDK v1.73.1 feature evaluation](research/sdk-v1.73.1-feature-evaluation.md).
+  Repo-specific update: OSS CAD Suite `2026-12-09` -> `2026-12-17`. The
+  upstream daily release entries publish no changelog and the build repository
+  tag comparison contains no commits, so there is no feature list to adopt;
+  the exact artifact hash was re-verified and tool flags remain unchanged.
+  Compatibility is delegated to the fpga-tools image E2E gates.

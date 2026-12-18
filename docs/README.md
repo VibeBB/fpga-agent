@@ -63,5 +63,6 @@ The workflow and field references live in the plugin skills:
 - [SDK v1.64.1 feature evaluation](research/sdk-v1.64.1-feature-evaluation.md) — OpenHands SDK/tools adoption decisions
 - [SDK v1.65.0 feature evaluation](research/sdk-v1.65.0-feature-evaluation.md) — OpenHands SDK/tools adoption decisions
 - [SDK v1.67.0 feature evaluation](research/sdk-v1.67.0-feature-evaluation.md) — OpenHands SDK/tools adoption decisions
+- [SDK v1.73.1 feature evaluation](research/sdk-v1.73.1-feature-evaluation.md) — OpenHands SDK/tools adoption decisions
 - [SDK v1.59.0 feature evaluation](research/sdk-v1.59.0-feature-evaluation.md) — OpenHands SDK/tools adoption decisions
 - [SDK v1.50.1 feature evaluation](research/sdk-v1.50.1-feature-evaluation.md) — previous round's adoption decisions
