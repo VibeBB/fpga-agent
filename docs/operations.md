@@ -422,6 +422,12 @@ Deferrals unchanged: Python minor still deferred (3.15 canary only).
   the exact artifact hash was re-verified and tool flags remain unchanged.
   Compatibility is delegated to the fpga-tools image E2E gates.
 
+2026-12-18 rolling-toolchain deferral: OSS CAD Suite `2026-12-18` was
+published after the `2026-12-17` artifact had been hash-verified and passed
+the fpga-tools E2E gates in this sweep. The zero-day daily refresh is deferred
+only until 2026-12-20 while compatibility evidence is gathered; the deferral is
+recorded in `scripts/dependency_update_deferrals.json` rather than hidden.
+
 2026-12-18 publish-gate follow-up: the refreshed Trivy DB reports
 CVE-2026-97044/97047/97048/97049/97050/97053 in Ubuntu's `/usr/bin/pebble`
 binary (stdlib v1.27.3; fixed upstream in Go 1.27.5). The Ubuntu archive has

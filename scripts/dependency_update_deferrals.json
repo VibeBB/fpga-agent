@@ -13,6 +13,13 @@
       "latest": "27.04",
       "review_by": "2027-05-01",
       "reason": "Ubuntu 27.04 is still the future/non-LTS line as of 2026-12-10; the tools images intentionally stay on the Ubuntu 26.04 LTS base until 27.04 is released and the toolchain packages are validated. Re-check after the 27.04 release."
+    },
+    {
+      "surface": "docker-arg",
+      "name": "OSS_CAD_SUITE_RELEASE",
+      "latest": "2026-12-18",
+      "review_by": "2026-12-20",
+      "reason": "The 2026-12-18 daily rolling toolchain was published after the 2026-12-17 artifact had been hash-verified and passed the fpga-tools E2E gates in this sweep; defer only the zero-day daily refresh while compatibility evidence is gathered."
     }
   ]
 }
