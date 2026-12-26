@@ -12,7 +12,7 @@ Lattice, Gowin) tool or binary.
 | Ubuntu 26.04 | `ubuntu:26.04@sha256:da6fc2be…` | various | Base image |
 | uv | `ghcr.io/astral-sh/uv:0.14.0` | Apache-2.0 / MIT | Python and package manager |
 | CPython | 3.14.x via uv | PSF-2.0 | Runtime |
-| OSS CAD Suite | release `2026-12-17`, asset `oss-cad-suite-linux-x64-20261217.tgz`, sha256 `a48b60a2752d74f87cca7369001ab3971df047d15a77b5320ff328db7abd9d0c` | bundle of the tools below; each keeps its license in `/opt/oss-cad-suite/license` | Toolchain bundle |
+| OSS CAD Suite | release `2026-12-25`, asset `oss-cad-suite-linux-x64-20261225.tgz`, sha256 `a4ade254b907ec8c3b886131926ab1ff58bf60e583599c0119a32d99af9a847a` | bundle of the tools below; each keeps its license in `/opt/oss-cad-suite/license` | Toolchain bundle |
 | Yosys (+ ABC) | 0.71+34 (suite) | ISC (ABC: BSD-style) | Synthesis |
 | GHDL Yosys plugin | suite | GPL-3.0 | VHDL front end for synthesis and formal |
 | GHDL | 7.0.0-dev (suite) | GPL-2.0 | Optional VHDL tool |
