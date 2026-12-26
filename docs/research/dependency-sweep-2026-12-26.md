@@ -87,8 +87,11 @@ lock refresh.
 Upstream publishes the suite as a dated rolling binary distribution and the
 2026-12-25 release has no detailed changelog or build-to-build compare in
 the release body. The exact `oss-cad-suite-linux-x64-20261225.tgz` artifact
-was therefore downloaded and SHA-256 verified before adoption
-(`a4ade254b907ec8c3b886131926ab1ff58bf60e583599c0119a32d99af9a847a`).
-The prior zero-day deferral was consumed and removed. No invocation,
-device-profile, or example contract change is made; compatibility evidence
-remains the Docker smoke/e2e flow that exercises the installed toolchain.
+was downloaded and SHA-256 verified
+(`a4ade254b907ec8c3b886131926ab1ff58bf60e583599c0119a32d99af9a847a`), then
+rejected after compatibility testing: `examples/blinky-tangnano9k` fails at
+tool startup because the vendored `ghdl` yosys plugin raises
+`PROGRAM_ERROR : unhandled signal` locally and crashes yosys with signal 11
+in the publish smoke. The pin therefore stays on the previously validated
+2026-12-17 artifact, and 2026-12-25 is deferred until a newer daily release
+can pass the same gate.
