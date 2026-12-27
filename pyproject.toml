@@ -77,11 +77,11 @@ branch = true
 # Measured as CI's verify job runs: no FPGA toolchain on PATH (the `tools`
 # tests run in the e2e image, which is not coverage-gated).
 c0 = 82
-c1 = 67
-decision = 59
-c2 = 56
-mcdc = 31
-boundary = 24
+c1 = 68
+decision = 62
+c2 = 59
+mcdc = 34
+boundary = 31
 
 [tool.vibebb-mutation]
 # Advisory weekly mutation probe (scripts/mutation_probe.py); never a gate.
