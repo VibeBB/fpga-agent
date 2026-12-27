@@ -13,6 +13,13 @@
       "latest": "27.04",
       "review_by": "2027-05-01",
       "reason": "Ubuntu 27.04 is still the future/non-LTS line as of 2026-12-10; the tools images intentionally stay on the Ubuntu 26.04 LTS base until 27.04 is released and the toolchain packages are validated. Re-check after the 27.04 release."
+    },
+    {
+      "surface": "docker-arg",
+      "name": "OSS_CAD_SUITE_RELEASE",
+      "latest": "2026-12-26",
+      "review_by": "2027-01-10",
+      "reason": "The 2026-12-26 rolling toolchain resolves the 2026-12-25 yosys-ghdl crash, but nextpnr-himbaechel aborts with SIGABRT (-6: vector::_M_range_check: __n (18446744073709551615) >= this->size() (3080)) during Gowin PnR in both the e2e and publish smoke jobs. Stay on 2026-12-17 and re-check the next daily release."
     }
   ]
 }
